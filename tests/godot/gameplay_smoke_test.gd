@@ -26,6 +26,12 @@ func _wait(seconds: float) -> void:
 func _touch_event(index: int, pos: Vector2, pressed: bool, canceled: bool = false) -> void:
 	var event := InputEventScreenTouch.new()
 	event.index = index
+	event.position = _touch.get_global_transform_with_canvas() * pos
+	event.pressed = pressed
+	event.canceled = canceled
+	Input.parse_input_event(event)
+	var event := InputEventScreenTouch.new()
+	event.index = index
 	event.position = pos
 	event.pressed = pressed
 	event.canceled = canceled
