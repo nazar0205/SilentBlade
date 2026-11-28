@@ -48,6 +48,9 @@ func _find_button(node: Node, text: String) -> Button:
 	return null
 
 func _run() -> void:
+	root.size = Vector2i(1280, 720)
+	await process_frame
+	print("TEST WINDOW: ", root.size)
 	# The injected touches must not be duplicated into an emulated mouse finger.
 	Input.emulate_mouse_from_touch = false
 	var packed: PackedScene = load("res://scenes/Main.tscn")
