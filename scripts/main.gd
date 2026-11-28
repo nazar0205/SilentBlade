@@ -173,7 +173,7 @@ func _spawn_combat_effect(world_position: Vector2, effect_kind: String, directio
 		if not is_instance_valid(combat_effects[index]):
 			combat_effects.remove_at(index)
 	if combat_effects.size() >= MAX_COMBAT_EFFECTS:
-		var oldest := combat_effects.pop_front()
+		var oldest: Variant = combat_effects.pop_front()
 		if is_instance_valid(oldest):
 			oldest.queue_free()
 	var effect: SilentBladeImpactEffect = ImpactEffectScript.new()
@@ -226,7 +226,7 @@ func _build_mission_systems() -> void:
 	mission_manager = MissionManagerScript.new()
 	mission_manager.name = "MissionManager"
 	add_child(mission_manager)
-	var mission_data := JSON.parse_string(FileAccess.get_file_as_string("res://data/missions/mission_01.json"))
+	var mission_data: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/missions/mission_01.json"))
 	if mission_data is Dictionary:
 		mission_manager.start_mission(mission_data)
 		_tutorial_entries = mission_data.get("tutorial", [])
