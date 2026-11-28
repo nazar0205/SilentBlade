@@ -198,7 +198,7 @@
     {
       "id": "roofs",
       "x": 1120,
-      "text": "КРЮК • Используй крыши и крюк, чтобы обойти уличные патрули."
+      "text": "КРЮК • Нажми кнопку, чтобы зацепиться; удерживай для подтягивания, отпусти для свободного раскачивания."
     },
     {
       "id": "decoy",
@@ -226,6 +226,314 @@
       "id": "archive_checkpoint",
       "x": 3940,
       "y": 585
+    }
+  ],
+  "platforms": [
+    {
+      "id": "outer_step_1",
+      "x": 200,
+      "y": 590,
+      "width": 120,
+      "height": 18,
+      "color": "65504d",
+      "route": true
+    },
+    {
+      "id": "outer_step_2",
+      "x": 310,
+      "y": 540,
+      "width": 110,
+      "height": 18,
+      "color": "70574d",
+      "route": true
+    },
+    {
+      "id": "outer_roof_1",
+      "x": 400,
+      "y": 515,
+      "width": 240,
+      "height": 28,
+      "color": "4a4148",
+      "route": true
+    },
+    {
+      "id": "outer_roof_2",
+      "x": 650,
+      "y": 435,
+      "width": 240,
+      "height": 26,
+      "color": "4b4148",
+      "route": true
+    },
+    {
+      "id": "outer_low_ledge",
+      "x": 930,
+      "y": 545,
+      "width": 190,
+      "height": 24,
+      "color": "393748",
+      "route": true
+    },
+    {
+      "id": "residential_roof_1",
+      "x": 1210,
+      "y": 462,
+      "width": 440,
+      "height": 28,
+      "color": "51404a",
+      "route": true
+    },
+    {
+      "id": "residential_roof_2",
+      "x": 1650,
+      "y": 380,
+      "width": 320,
+      "height": 26,
+      "color": "51404a",
+      "route": true
+    },
+    {
+      "id": "residential_roof_3",
+      "x": 1990,
+      "y": 475,
+      "width": 270,
+      "height": 26,
+      "color": "51404a",
+      "route": true
+    },
+    {
+      "id": "residential_roof_4",
+      "x": 2130,
+      "y": 555,
+      "width": 180,
+      "height": 22,
+      "color": "3d3742",
+      "route": true
+    },
+    {
+      "id": "residential_step_1",
+      "x": 1080,
+      "y": 575,
+      "width": 72,
+      "height": 18,
+      "color": "65504d",
+      "route": true
+    },
+    {
+      "id": "residential_step_2",
+      "x": 1124,
+      "y": 545,
+      "width": 72,
+      "height": 18,
+      "color": "65504d",
+      "route": true
+    },
+    {
+      "id": "residential_step_3",
+      "x": 1168,
+      "y": 515,
+      "width": 72,
+      "height": 18,
+      "color": "65504d",
+      "route": true
+    },
+    {
+      "id": "residential_step_4",
+      "x": 1212,
+      "y": 485,
+      "width": 72,
+      "height": 18,
+      "color": "65504d",
+      "route": true
+    },
+    {
+      "id": "courtyard_roof_1",
+      "x": 2445,
+      "y": 485,
+      "width": 360,
+      "height": 28,
+      "color": "49414b",
+      "route": true
+    },
+    {
+      "id": "courtyard_roof_2",
+      "x": 2920,
+      "y": 410,
+      "width": 330,
+      "height": 28,
+      "color": "59444b",
+      "route": true
+    },
+    {
+      "id": "courtyard_roof_3",
+      "x": 3370,
+      "y": 485,
+      "width": 300,
+      "height": 28,
+      "color": "49414b",
+      "route": true
+    },
+    {
+      "id": "courtyard_roof_4",
+      "x": 3500,
+      "y": 555,
+      "width": 180,
+      "height": 22,
+      "color": "393747",
+      "route": true
+    },
+    {
+      "id": "courtyard_step_1",
+      "x": 3580,
+      "y": 575,
+      "width": 68,
+      "height": 18,
+      "color": "65504d",
+      "route": true
+    },
+    {
+      "id": "courtyard_step_2",
+      "x": 3622,
+      "y": 546,
+      "width": 68,
+      "height": 18,
+      "color": "65504d",
+      "route": true
+    },
+    {
+      "id": "courtyard_step_3",
+      "x": 3664,
+      "y": 517,
+      "width": 68,
+      "height": 18,
+      "color": "65504d",
+      "route": true
+    },
+    {
+      "id": "courtyard_step_4",
+      "x": 3706,
+      "y": 488,
+      "width": 68,
+      "height": 18,
+      "color": "65504d",
+      "route": true
+    },
+    {
+      "id": "archive_roof_1",
+      "x": 3850,
+      "y": 485,
+      "width": 300,
+      "height": 28,
+      "color": "50434b",
+      "route": true
+    },
+    {
+      "id": "archive_roof_2",
+      "x": 4230,
+      "y": 395,
+      "width": 440,
+      "height": 28,
+      "color": "60444a",
+      "route": true
+    },
+    {
+      "id": "archive_roof_3",
+      "x": 4510,
+      "y": 500,
+      "width": 250,
+      "height": 24,
+      "color": "463c46",
+      "route": true
+    },
+    {
+      "id": "evac_roof_1",
+      "x": 4860,
+      "y": 490,
+      "width": 340,
+      "height": 26,
+      "color": "49404b",
+      "route": true
+    },
+    {
+      "id": "evac_roof_2",
+      "x": 5290,
+      "y": 410,
+      "width": 430,
+      "height": 28,
+      "color": "57444c",
+      "route": true
+    },
+    {
+      "id": "evac_roof_3",
+      "x": 5730,
+      "y": 490,
+      "width": 340,
+      "height": 26,
+      "color": "49404b",
+      "route": true
+    },
+    {
+      "id": "ground",
+      "x": 3100,
+      "y": 650,
+      "width": 6200,
+      "height": 60,
+      "color": "242536",
+      "route": false
+    }
+  ],
+  "grapple_anchors": [
+    {
+      "x": 520,
+      "y": 220
+    },
+    {
+      "x": 900,
+      "y": 205
+    },
+    {
+      "x": 1320,
+      "y": 205
+    },
+    {
+      "x": 1770,
+      "y": 185
+    },
+    {
+      "x": 2210,
+      "y": 205
+    },
+    {
+      "x": 2650,
+      "y": 190
+    },
+    {
+      "x": 3100,
+      "y": 180
+    },
+    {
+      "x": 3500,
+      "y": 205
+    },
+    {
+      "x": 3970,
+      "y": 180
+    },
+    {
+      "x": 4390,
+      "y": 190
+    },
+    {
+      "x": 4880,
+      "y": 210
+    },
+    {
+      "x": 5360,
+      "y": 185
+    },
+    {
+      "x": 5780,
+      "y": 210
     }
   ]
 }

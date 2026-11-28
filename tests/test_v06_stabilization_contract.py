@@ -52,7 +52,7 @@ def test_android_workflow_uses_godot_4_3_builds_verifies_and_uploads_the_apk():
     assert "lib/arm64-v8a/libgodot_android.so" in APK_WF
     assert "apksigner" in APK_WF and "verify" in APK_WF
     assert "actions/upload-artifact@v4" in APK_WF
-    assert re.search(r"build/SilentBlade-debug\.apk.*?if-no-files-found: error", APK_WF, re.S)
+    assert re.search(r"build/SilentBlade-v0\.10\.0-debug\.apk.*?if-no-files-found: error", APK_WF, re.S)
 
 
 def test_validation_workflow_fails_on_script_errors_and_runs_the_in_engine_test():

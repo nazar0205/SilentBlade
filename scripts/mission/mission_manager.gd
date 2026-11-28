@@ -21,6 +21,13 @@ var alarms := 0
 var secrets_found := 0
 var neutralized := 0
 var documents_collected := 0
+var attacks := 0
+var hits_landed := 0
+var parries := 0
+var damage_taken := 0.0
+var hits_taken := 0
+var grapple_uses := 0
+var distractions_used := 0
 var mission_started := false
 var is_finished := false
 var is_success := false
@@ -52,6 +59,13 @@ func start_mission(config: Dictionary) -> void:
 	secrets_found = 0
 	neutralized = 0
 	documents_collected = 0
+	attacks = 0
+	hits_landed = 0
+	parries = 0
+	damage_taken = 0.0
+	hits_taken = 0
+	grapple_uses = 0
+	distractions_used = 0
 	mission_started = false
 	is_finished = false
 	is_success = false
@@ -96,15 +110,29 @@ func has_world_flag(flag_id: String) -> bool:
 	return bool(world_flags.get(flag_id, false))
 
 func record_detection() -> void:
-	detections += 1
-	stats_changed.emit(get_stats())
+	record_event("detections")
 
 func record_alarm() -> void:
-	alarms += 1
-	stats_changed.emit(get_stats())
+	record_event("alarms")
 
 func record_neutralization() -> void:
-	neutralized += 1
+	record_event("neutralized")
+
+func record_event(event_name: String, amount: float = 1.0) -> void:
+	if is_finished or amount <= 0.0:
+		return
+	match event_name:
+		"detections": detections += int(round(amount))
+		"alarms": alarms += int(round(amount))
+		"neutralized": neutralized += int(round(amount))
+		"attacks": attacks += int(round(amount))
+		"hits_landed": hits_landed += int(round(amount))
+		"parries": parries += int(round(amount))
+		"damage_taken": damage_taken += amount
+		"hits_taken": hits_taken += int(round(amount))
+		"grapple_uses": grapple_uses += int(round(amount))
+		"distractions_used": distractions_used += int(round(amount))
+		_: return
 	stats_changed.emit(get_stats())
 
 func get_optional_results() -> Array[Dictionary]:
@@ -124,6 +152,13 @@ func get_stats() -> Dictionary:
 		"secrets_total": secret_definitions.size(),
 		"documents_collected": documents_collected,
 		"neutralized": neutralized,
+		"attacks": attacks,
+		"hits_landed": hits_landed,
+		"parries": parries,
+		"damage_taken": damage_taken,
+		"hits_taken": hits_taken,
+		"grapple_uses": grapple_uses,
+		"distractions_used": distractions_used,
 		"collected_ids": collected_item_ids.keys(),
 		"completed_objectives": objective_manager.get_completed_ids() if objective_manager else []
 	}
@@ -146,6 +181,15 @@ func get_results(success: bool) -> Dictionary:
 		"secrets_total": secret_definitions.size(),
 		"documents_collected": documents_collected,
 		"neutralized": neutralized,
+		"attacks": attacks,
+		"hits_landed": hits_landed,
+		"parries": parries,
+		"damage_taken": damage_taken,
+		"hits_taken": hits_taken,
+		"grapple_uses": grapple_uses,
+		"distractions_used": distractions_used,
+		"score": MissionResultsScript.score(stats),
+		"score_reasons": MissionResultsScript.explain(stats),
 		"optional_completed": optional_done,
 		"optional_total": optional_objectives.size(),
 		"completed_objectives": objective_manager.get_completed_ids() if objective_manager else []
@@ -159,7 +203,12 @@ func finish_mission(success: bool, reason: String = "") -> Dictionary:
 	is_success = success
 	failure_reason = reason
 	var results := get_results(success)
+	var mission_id := String(mission_config.get("id", "mission_01_shadow_of_the_village"))
+	var previous_best := MissionResultsScript.load_best(mission_id)
+	results["previous_best"] = previous_best
+	results["new_record"] = false
 	if success:
+		results["new_record"] = MissionResultsScript.save_best(mission_id, results)
 		mission_completed.emit(results)
 	else:
 		mission_failed.emit(results)
@@ -175,15 +224,42 @@ func restore_persistent_state(completed_ids: Array, collected_ids: Dictionary, f
 	detections = int(saved_stats.get("detections", detections))
 	alarms = int(saved_stats.get("alarms", alarms))
 	neutralized = int(saved_stats.get("neutralized", neutralized))
+	attacks = int(saved_stats.get("attacks", attacks))
+	hits_landed = int(saved_stats.get("hits_landed", hits_landed))
+	parries = int(saved_stats.get("parries", parries))
+	damage_taken = float(saved_stats.get("damage_taken", damage_taken))
+	hits_taken = int(saved_stats.get("hits_taken", hits_taken))
+	grapple_uses = int(saved_stats.get("grapple_uses", grapple_uses))
+	distractions_used = int(saved_stats.get("distractions_used", distractions_used))
 	elapsed_time = float(saved_stats.get("elapsed_time", elapsed_time))
 	stats_changed.emit(get_stats())
 
 func restore_progress_state(snapshot: Dictionary) -> void:
 	if objective_manager:
-		objective_manager.restore_completed(snapshot.get("completed_objectives", []))
-	collected_item_ids = snapshot.get("collected_item_ids", {}).duplicate(true)
-	world_flags = snapshot.get("world_flags", {}).duplicate(true)
-	# Death never rewinds mission time, detection count, alarm count or neutralization statistics.
+		var completed_union := objective_manager.get_completed_ids()
+		for objective_id in snapshot.get("completed_objectives", []):
+			if not completed_union.has(String(objective_id)):
+				completed_union.append(String(objective_id))
+		objective_manager.restore_completed(completed_union)
+	for item_id in snapshot.get("collected_item_ids", {}):
+		if not collected_item_ids.has(item_id):
+			collected_item_ids[item_id] = snapshot["collected_item_ids"][item_id]
+	for flag_id in snapshot.get("world_flags", {}):
+		if bool(snapshot["world_flags"][flag_id]):
+			world_flags[flag_id] = true
+	var saved_stats: Dictionary = snapshot.get("stats", {})
+	# Run counters are monotonic: a death may restore progress but never rewinds elapsed time or penalties.
+	elapsed_time = maxf(elapsed_time, float(saved_stats.get("elapsed_time", 0.0)))
+	detections = maxi(detections, int(saved_stats.get("detections", 0)))
+	alarms = maxi(alarms, int(saved_stats.get("alarms", 0)))
+	neutralized = maxi(neutralized, int(saved_stats.get("neutralized", 0)))
+	attacks = maxi(attacks, int(saved_stats.get("attacks", 0)))
+	hits_landed = maxi(hits_landed, int(saved_stats.get("hits_landed", 0)))
+	parries = maxi(parries, int(saved_stats.get("parries", 0)))
+	damage_taken = maxf(damage_taken, float(saved_stats.get("damage_taken", 0.0)))
+	hits_taken = maxi(hits_taken, int(saved_stats.get("hits_taken", 0)))
+	grapple_uses = maxi(grapple_uses, int(saved_stats.get("grapple_uses", 0)))
+	distractions_used = maxi(distractions_used, int(saved_stats.get("distractions_used", 0)))
 	stats_changed.emit(get_stats())
 
 func snapshot_persistent_state() -> Dictionary:

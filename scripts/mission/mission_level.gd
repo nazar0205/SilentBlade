@@ -17,13 +17,12 @@ func build(stealth_system: SilentBladeStealthSystem) -> void:
 	for entry in config.get("enemy_spawns", []):
 		if entry is Dictionary:
 			enemy_spawns.append(entry.duplicate(true))
-	grapple_anchors = [
-		Vector2(520, 220), Vector2(900, 205), Vector2(1320, 205), Vector2(1770, 185),
-		Vector2(2210, 205), Vector2(2650, 190), Vector2(3100, 180), Vector2(3500, 205),
-		Vector2(3970, 180), Vector2(4390, 190), Vector2(4880, 210), Vector2(5360, 185), Vector2(5780, 210)
-	]
+	grapple_anchors.clear()
+	for anchor in config.get("grapple_anchors", []):
+		if anchor is Dictionary:
+			grapple_anchors.append(Vector2(float(anchor.get("x", 0.0)), float(anchor.get("y", 0.0))))
 	_build_parallax()
-	_build_geometry()
+	_build_geometry(config)
 	_build_dressing()
 	_build_stealth_environment(stealth_system)
 	_build_interactables()
@@ -42,40 +41,22 @@ func _load_mission_data() -> Dictionary:
 		return {}
 	return parsed
 
-func _build_geometry() -> void:
-	_add_platform(Vector2(world_width * 0.5, 650), Vector2(world_width, 60), Color("242536"))
-	# A — Outer perimeter: low stone ledges and a grass line keep the first sightline readable.
-	_add_platform(Vector2(300, 515), Vector2(280, 28), Color("4a4148"))
-	_add_platform(Vector2(650, 435), Vector2(240, 26), Color("4b4148"))
-	_add_platform(Vector2(930, 545), Vector2(190, 24), Color("393748"))
-	# B — Residential quarter: staggered roof levels provide a genuine elevated route.
-	_add_platform(Vector2(1210, 462), Vector2(440, 28), Color("51404a"))
-	_add_platform(Vector2(1650, 365), Vector2(320, 26), Color("51404a"))
-	_add_platform(Vector2(1990, 475), Vector2(270, 26), Color("51404a"))
-	_add_platform(Vector2(2130, 555), Vector2(180, 22), Color("3d3742"))
-	# C — Guarded courtyard: tower balconies and a raised wall form intersecting patrol lanes.
-	_add_platform(Vector2(2445, 485), Vector2(360, 28), Color("49414b"))
-	_add_platform(Vector2(2920, 410), Vector2(330, 28), Color("59444b"))
-	_add_platform(Vector2(3370, 485), Vector2(300, 28), Color("49414b"))
-	_add_platform(Vector2(3500, 555), Vector2(180, 22), Color("393747"))
-	# D — Archive: roof access, upper walkway and a ground-floor entrance.
-	_add_platform(Vector2(3850, 485), Vector2(300, 28), Color("50434b"))
-	_add_platform(Vector2(4230, 395), Vector2(440, 28), Color("60444a"))
-	_add_platform(Vector2(4510, 500), Vector2(250, 24), Color("463c46"))
-	# E — Evacuation: a high roof route reconnects with the lower exit path.
-	_add_platform(Vector2(4860, 490), Vector2(340, 26), Color("49404b"))
-	_add_platform(Vector2(5290, 390), Vector2(430, 28), Color("57444c"))
-	_add_platform(Vector2(5730, 490), Vector2(340, 26), Color("49404b"))
-	# Small stepping platforms are physical, not painted ladder art.
-	for step in range(4):
-		_add_platform(Vector2(1080 + step * 44, 575 - step * 30), Vector2(72, 18), Color("65504d"))
-	for step in range(4):
-		_add_platform(Vector2(3580 + step * 42, 575 - step * 29), Vector2(68, 18), Color("65504d"))
+func _build_geometry(config: Dictionary) -> void:
+	# Mission JSON is the single source of truth for all physical route surfaces.
+	for entry in config.get("platforms", []):
+		if not entry is Dictionary:
+			continue
+		var center := Vector2(float(entry.get("x", 0.0)), float(entry.get("y", 0.0)))
+		var platform_size := Vector2(float(entry.get("width", 0.0)), float(entry.get("height", 0.0)))
+		if platform_size.x <= 0.0 or platform_size.y <= 0.0:
+			push_warning("Skipping invalid mission platform: %s" % String(entry.get("id", "unnamed")))
+			continue
+		_add_platform(center, platform_size, Color(String(entry.get("color", "242536"))))
 
 func _build_dressing() -> void:
 	for pos in [Vector2(170, 650), Vector2(470, 650), Vector2(820, 650), Vector2(1130, 650), Vector2(1530, 650), Vector2(1900, 650), Vector2(2320, 650), Vector2(2740, 650), Vector2(3150, 650), Vector2(3560, 650), Vector2(3890, 650), Vector2(4310, 650), Vector2(4680, 650), Vector2(5050, 650), Vector2(5480, 650), Vector2(5920, 650)]:
 		_add_lantern(pos)
-	for pos in [Vector2(1330, 650), Vector2(1820, 650), Vector2(4050, 650), Vector2(4470, 650), Vector2(5200, 650)]:
+	for pos in [Vector2(1330, 650), Vector2(1820, 650), Vector2(3900, 650), Vector2(4520, 650), Vector2(5480, 650)]:
 		_add_house(pos)
 	_add_watch_tower(Vector2(3065, 650))
 	_add_archive_facade(Vector2(4210, 650))
@@ -118,7 +99,7 @@ func _build_interactables() -> void:
 	_add_interactable("signal_console", "alarm", "ОТКЛЮЧИТЬ", true, Vector2(3210, 610))
 	_add_interactable("hidden_cache", "cache", "ТАЙНИК", true, Vector2(1650, 328))
 	_add_interactable("field_report", "document", "ЗАПИСКА", true, Vector2(3020, 355))
-	_add_interactable("archive_side_door", "door", "ОТКРЫТЬ", false, Vector2(3840, 650))
+	_add_interactable("archive_side_door", "door", "ОТКРЫТЬ", false, Vector2(4210, 650))
 	_add_interactable("archive_orders", "archive", "ЗАБРАТЬ", true, Vector2(4260, 585))
 	_add_interactable("village_checkpoint", "checkpoint", "СОХРАНИТЬ", true, Vector2(2160, 615))
 	_add_interactable("archive_checkpoint", "checkpoint", "СОХРАНИТЬ", true, Vector2(3940, 615))
@@ -171,6 +152,8 @@ func _add_cover_obstacle(center: Vector2, size: Vector2) -> void:
 func _add_platform(center: Vector2, size: Vector2, color: Color) -> void:
 	var body := StaticBody2D.new()
 	body.position = center
+	body.collision_layer = 1
+	body.collision_mask = 1
 	var shape := CollisionShape2D.new()
 	var rect := RectangleShape2D.new()
 	rect.size = size
@@ -192,6 +175,18 @@ func _add_house(pos: Vector2) -> void:
 	node.position = pos
 	node.z_index = -2
 	add_child(node)
+	# Opaque lower wall: stops the player and vision rays but remains below the roof route.
+	var wall := StaticBody2D.new()
+	wall.name = "HouseWallCollision"
+	wall.position = Vector2(0.0, -67.5)
+	wall.collision_layer = 1
+	wall.collision_mask = 1
+	var wall_shape := CollisionShape2D.new()
+	var wall_rect := RectangleShape2D.new()
+	wall_rect.size = Vector2(178.0, 135.0)
+	wall_shape.shape = wall_rect
+	wall.add_child(wall_shape)
+	node.add_child(wall)
 	node.draw.connect(func():
 		node.draw_rect(Rect2(-105, -210, 210, 210), Color("171d34"))
 		node.draw_colored_polygon(PackedVector2Array([Vector2(-130, -210), Vector2(0, -295), Vector2(130, -210)]), Color("101629"))
@@ -248,6 +243,19 @@ func _add_archive_facade(pos: Vector2) -> void:
 	node.position = pos
 	node.z_index = -2
 	add_child(node)
+	# Two opaque wall sections leave a 158 px doorway for the existing door interactable.
+	for local_x in [-112.0, 112.0]:
+		var wall := StaticBody2D.new()
+		wall.name = "ArchiveWall_%s" % ("Left" if local_x < 0.0 else "Right")
+		wall.position = Vector2(local_x, -110.0)
+		wall.collision_layer = 1
+		wall.collision_mask = 1
+		var wall_shape := CollisionShape2D.new()
+		var wall_rect := RectangleShape2D.new()
+		wall_rect.size = Vector2(66.0, 220.0)
+		wall_shape.shape = wall_rect
+		wall.add_child(wall_shape)
+		node.add_child(wall)
 	node.draw.connect(func():
 		node.draw_rect(Rect2(-145, -245, 290, 245), Color("181c2d"))
 		node.draw_colored_polygon(PackedVector2Array([Vector2(-175, -245), Vector2(0, -340), Vector2(175, -245)]), Color("351f30"))
@@ -260,31 +268,57 @@ func _add_archive_facade(pos: Vector2) -> void:
 	)
 
 func _build_parallax() -> void:
-	var background := ParallaxBackground.new()
-	background.name = "VillageParallax"
-	background.layer = -5
-	add_child(background)
-	var far_layer := ParallaxLayer.new()
-	far_layer.motion_scale = Vector2(0.12, 0.28)
-	var far_art := Node2D.new()
-	far_art.draw.connect(func():
-		far_art.draw_circle(Vector2(2860, 160), 66, Color("d3def0", 0.75))
-		far_art.draw_circle(Vector2(2888, 143), 60, Color("0b1730", 0.92))
-		far_art.draw_colored_polygon(PackedVector2Array([Vector2(0, 600), Vector2(430, 320), Vector2(850, 590), Vector2(1330, 300), Vector2(1840, 600), Vector2(2360, 290), Vector2(2920, 600), Vector2(3550, 340), Vector2(4160, 600), Vector2(4770, 320), Vector2(5400, 600), Vector2(6200, 330), Vector2(6200, 720), Vector2(0, 720)]), Color("14213a"))
+	# Five supplied Bamboo Forest panoramas. These are visual-only Parallax2D layers:
+	# no collision bodies or gameplay surfaces are created from background art.
+	# Scroll factors are tuned so each 4096px panorama covers a 1600px-wide
+	# expanded mobile viewport over the full 6200px mission camera travel.
+	_add_bamboo_parallax_layer(
+		"Sky",
+		"res://assets/backgrounds/bamboo_forest/parallax/01_sky_moon_clouds.png",
+		Vector2(0.08, 0.0), 1.0, -50, -64.0
 	)
-	far_layer.add_child(far_art)
-	background.add_child(far_layer)
-	var mid_layer := ParallaxLayer.new()
-	mid_layer.motion_scale = Vector2(0.30, 0.48)
-	var mid_art := Node2D.new()
-	mid_art.draw.connect(func():
-		for x in range(180, 6400, 520):
-			mid_art.draw_rect(Rect2(x, 420, 150, 180), Color("111b30"))
-			mid_art.draw_colored_polygon(PackedVector2Array([Vector2(x - 30, 420), Vector2(x + 75, 345), Vector2(x + 180, 420)]), Color("0d1729"))
-			mid_art.draw_rect(Rect2(x + 28, 468, 22, 42), Color("663548"))
+	_add_bamboo_parallax_layer(
+		"Mountains",
+		"res://assets/backgrounds/bamboo_forest/parallax/02_distant_mountains.png",
+		Vector2(0.18, 0.0), 1.0, -40, 43.0
 	)
-	mid_layer.add_child(mid_art)
-	background.add_child(mid_layer)
+	_add_bamboo_parallax_layer(
+		"Forest",
+		"res://assets/backgrounds/bamboo_forest/parallax/03_forest_cliffs_waterfalls.png",
+		Vector2(0.32, 0.0), 1.0, -30, -250.0
+	)
+	_add_bamboo_parallax_layer(
+		"Architecture",
+		"res://assets/backgrounds/bamboo_forest/parallax/04_japanese_architecture.png",
+		Vector2(0.36, 0.0), 1.0, -20, -280.0
+	)
+	_add_bamboo_parallax_layer(
+		"Foreground",
+		"res://assets/backgrounds/bamboo_forest/parallax/05_foreground_bamboo_rocks_grass.png",
+		Vector2(0.38, 0.0), 1.0, -10, -645.0
+	)
+
+func _add_bamboo_parallax_layer(layer_name: String, texture_path: String, scroll_scale: Vector2, scale_value: float, depth: int, vertical_offset: float) -> void:
+	var texture := load(texture_path) as Texture2D
+	if texture == null:
+		push_error("Bamboo Forest background could not be loaded: %s" % texture_path)
+		return
+	var parallax := Parallax2D.new()
+	parallax.name = "Bamboo%sParallax" % layer_name
+	parallax.scroll_scale = scroll_scale
+	parallax.repeat_size = Vector2.ZERO
+	parallax.repeat_times = 1
+	parallax.z_index = depth
+	var artwork := Sprite2D.new()
+	artwork.name = "%sArtwork" % layer_name
+	artwork.texture = texture
+	artwork.centered = false
+	artwork.position = Vector2.ZERO
+	artwork.scale = Vector2(scale_value, scale_value)
+	artwork.position.y = vertical_offset
+	artwork.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	parallax.add_child(artwork)
+	add_child(parallax)
 
 func _process(delta: float) -> void:
 	_leaf_refresh -= delta
@@ -301,6 +335,10 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 func _draw() -> void:
+	# Low-cost grapple sockets: small permanent rings show valid traversal points.
+	for anchor in grapple_anchors:
+		draw_circle(anchor, 4.0, Color(0.48, 0.72, 0.78, 0.72))
+		draw_arc(anchor, 10.0, 0.0, TAU, 16, Color(0.65, 0.82, 0.86, 0.58), 2.0)
 	# Thin translucent fog bands and slow falling leaves are intentionally low-cost on mobile.
 	for i in range(4):
 		var y := 520.0 + float(i) * 31.0

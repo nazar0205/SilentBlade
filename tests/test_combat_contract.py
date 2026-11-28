@@ -182,17 +182,22 @@ def test_player_damage_call_transmits_strike_specific_knockback():
     assert 'state = "KNOCKBACK"' in ENEMY
 
 
-def test_enemy_death_is_emitted_once_and_node_is_removed():
+def test_enemy_death_is_emitted_once_then_removed_after_short_death_feedback():
     assert "signal died(enemy_type: String)" in ENEMY
     assert "var is_dead := false" in ENEMY
     assert "if is_dead:" in ENEMY
     assert "died.emit(enemy_type)" in ENEMY
-    assert "queue_free()" in ENEMY
     death_block = re.search(r"func _die\(\).*?(?=\nfunc )", ENEMY, re.S).group(0)
     assert death_block.count("died.emit(enemy_type)") == 1
-    assert death_block.index("is_dead = true") < death_block.index("died.emit(enemy_type)") < death_block.index("queue_free()")
+    assert death_block.index("is_dead = true") < death_block.index("died.emit(enemy_type)")
+    assert "death_timer = 0.22" in death_block
+    physics_block = re.search(r"func _physics_process\(delta: float\).*?(?=\nfunc )", ENEMY, re.S).group(0)
+    assert "if is_dead:" in physics_block
+    assert "if death_timer <= 0.0:" in physics_block
+    assert "queue_free()" in physics_block
     assert "func hit(" not in ENEMY
-    assert "defeated_enemies += 1" in MAIN
+    assert "mission_manager.record_neutralization()" in MAIN
+    assert "defeated_enemies += 1" not in MAIN
 
 
 def test_old_single_guard_spawn_and_single_enemy_counter_are_removed():

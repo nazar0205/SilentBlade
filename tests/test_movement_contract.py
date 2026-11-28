@@ -55,9 +55,10 @@ def test_grapple_uses_tangent_control_and_collision_aware_rope_constraint():
     assert "tangent" in PLAYER
     assert "func _constrain_rope_after_motion(" in PLAYER
     assert "move_and_collide" in PLAYER
-    assert "rope_length = maxf(GRAPPLE_MIN_ROPE_LENGTH, best)" in PLAYER
+    attach_block = re.search(r"func _attach_grapple\(.*?(?=\nfunc )", PLAYER, re.S).group(0)
+    assert "global_position.distance_to(chosen)" in attach_block
+    assert "rope_length = maxf(GRAPPLE_MIN_ROPE_LENGTH" in attach_block
     assert "global_position = corrected_position" not in PLAYER
-    assert "rope_length = maxf(GRAPPLE_MIN_ROPE_LENGTH, best)" in PLAYER
     assert "best * 0.82" not in PLAYER
 
 

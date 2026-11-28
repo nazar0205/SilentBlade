@@ -1,6 +1,7 @@
 """v0.8 integration contracts. Runtime behavior is additionally covered by Godot test scripts."""
 from pathlib import Path
 import json
+import re
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -37,11 +38,13 @@ def test_death_uses_checkpoint_restore_without_resetting_mission_progress():
     assert "func _respawn_at_checkpoint(" in main
     assert "checkpoint_system.get_snapshot()" in main
     assert "mission_manager.snapshot_persistent_state()" in main
-    # Run state remains live through death; checkpoint snapshots retain a rollback point,
-    # but restoring the snapshot here would erase post-checkpoint counters/collected IDs.
-    assert "mission_manager.restore_progress_state(" not in main
+    # Snapshot merges unique progress and monotonic counters, never rolling penalties back.
+    assert "mission_manager.restore_progress_state(mission_snapshot)" in main
+    manager = read("scripts/mission/mission_manager.gd")
+    restore = re.search(r"func restore_progress_state\(snapshot: Dictionary\).*?(?=\nfunc )", manager, re.S).group(0)
+    assert "completed_union" in restore and "maxf(elapsed_time" in restore
+    assert "maxi(detections" in restore and "maxf(damage_taken" in restore
     assert "_apply_persistent_world_state(" in main
-    assert "MissionManager keeps all collected IDs and run statistics across death" in main
     assert "func kill()" in read("scripts/player.gd")
 
 
@@ -84,7 +87,12 @@ def test_fullscreen_panels_center_against_the_actual_expanded_viewport():
     assert "return get_viewport_rect().size" in main
     for function in ("_build_pause_panel", "_show_title", "_show_results", "_show_campaign_transition"):
         body = main.split(f"func {function}(", 1)[1].split("\nfunc ", 1)[0]
-        assert "_get_screen_size()" in body, function
+        if function == "_build_pause_panel":
+            assert "_layout_pause_panel()" in body
+        else:
+            assert "_get_screen_size()" in body, function
+    layout = main.split("func _layout_pause_panel(", 1)[1].split("\nfunc ", 1)[0]
+    assert "_get_screen_size()" in layout
 
 
 def test_mission_failure_signal_opens_the_failure_results_flow_without_breaking_checkpoints():

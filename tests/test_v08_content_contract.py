@@ -10,10 +10,12 @@ def read(rel: str) -> str:
 
 def test_rank_contract_uses_time_as_well_as_stealth_and_objectives():
     src = read("scripts/mission/mission_results.gd")
-    assert "S_TIME_LIMIT := 420.0" in src
-    assert "A_TIME_LIMIT := 660.0" in src
-    assert "B_TIME_LIMIT := 960.0" in src
+    assert "S_SCORE_THRESHOLD := 920" in src
+    assert "A_SCORE_THRESHOLD := 820" in src
+    assert "B_SCORE_THRESHOLD := 680" in src
     assert "elapsed_time" in src
+    assert "maxf(0.0, elapsed - 420.0)" in src
+    assert "detections" in src and "alarms" in src and "optional_objectives" in src
 
 
 def test_mission_level_has_five_zones_multiple_routes_and_distinctive_interactables():
@@ -27,10 +29,10 @@ def test_mission_level_has_five_zones_multiple_routes_and_distinctive_interactab
         assert kind in level
 
 
-def test_version_and_android_export_preset_are_updated_to_v08():
+def test_project_stays_on_godot_43_and_android_metadata_tracks_current_release():
     preset = read("export_presets.cfg")
-    assert "version/code=8" in preset
-    assert 'version/name="0.8.0"' in preset
+    assert "version/code=11" in preset
+    assert 'version/name="0.10.0"' in preset
     project = read("project.godot")
     assert 'config/features=PackedStringArray("4.3", "GL Compatibility")' in project
     assert 'window/handheld/orientation=0' in project

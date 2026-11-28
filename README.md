@@ -1,47 +1,40 @@
-# SILENT BLADE v0.8 — FIRST COMPLETE MISSION
+# SILENT BLADE v0.10.0 — GRAPHICS INTEGRATION
 
 Godot 4.3 · GDScript · 2D stealth-action platformer · Android landscape
 
-**MISSION 01 — THE SHADOW OF THE VILLAGE** is the first complete vertical slice. It extends the uploaded v0.7 project in place; the player, combat, stealth, enemy AI, input layer and main scene architecture are retained.
+Version `0.10.0` · Android version code `11`
 
-## Mission
+**MISSION 01 — THE SHADOW OF THE VILLAGE** remains the first complete mission. v0.9.0 deepens the existing combat, enemy AI, stealth, noise, checkpoint, mission statistics and ranking systems without replacing the v0.8.1 mission or its movement/input architecture.
 
-Рэн infiltrates the night village controlled by warlord Kurogane, disables its signal mechanism, retrieves the military plans from the archive and escapes through the extraction point.
+## v0.9.0 gameplay systems (preserved)
 
-The 6,200-pixel level has five connected areas:
+- Katana combo uses explicit `WINDUP → ACTIVE → RECOVERY` phases. Hitbox monitoring is enabled only during ACTIVE, each target can be hit once per swing, buffered taps continue the three-hit chain, and each hit emits a central event.
+- Hold-to-block and timed parry remain stamina-based. A successful parry interrupts the enemy attack, causes STAGGER and opens a counter window. Block and guard-break outcomes now have separate visual feedback.
+- Player and enemies use state-driven procedural animation poses compatible with the existing custom-drawn characters. No random scale/position animation is used. Attack pose and hitbox phase are driven from the same combo profile/timer.
+- The existing EnemyAI FSM remains the only transition authority. Patrols pause/look around at route ends, blocked guards recover, and team alert messages are bounded by area rather than broadcasting the player's live position.
+- Noise events carry type, intensity, radius, weight, priority, source and unique ID. Duplicate event IDs are ignored; a global alarm's noise and area broadcast are deduplicated for an enemy that already heard the same siren.
+- MissionManager centrally records attacks, landed hits, successful parries, damage, number of hits taken, grapples, distractions, detections, alarms and neutralizations.
+- Checkpoint snapshots preserve unique items/objectives/world flags and monotonic run statistics. This is a run-session checkpoint system, not a persistent campaign save slot.
+- Ranking uses a fixed 1000-point rubric, displays an explanation, and stores the best result by mission ID in `user://silent_blade_records.cfg`.
+- Previous gameplay release metadata was version name `0.9.0`, version code `10`; the current project export metadata is `0.10.0`, code `11`.
 
-- **A — Outer perimeter:** first patrol, grass, dark zones and a low-ground approach.
-- **B — Residential quarter:** houses, lanterns, roof platforms, street patrols and a hidden cache.
-- **C — Guarded courtyard:** Scout and Heavy Guard, watchtower, alarm console and signal-locked passage.
-- **D — Archive:** guarded archive, roof access, side door, field report and mission document.
-- **E — Evacuation:** lower route and a connected roof route to the extraction point.
+## Combat controls
 
-The player can use the ground route, traverse roofs with the grapple, use the hidden passage after disabling the signal, distract guards, or fight through. The main document and signal objectives can be completed in either order; extraction requires both.
+- **Desktop:** `J` / `Z` attack; press during a swing to buffer the next combo link. Hold `K` / `X` to block; the initial 0.18 s is the parry window.
+- **Android:** use the existing Katana and hold-to-guard touch buttons. The input layer tracks each finger independently; no new dedicated combat button was added.
+- Each combo hit has its own wind-up, active and recovery values, hitbox dimensions, damage and knockback profile. The hitbox remains closed during wind-up and recovery.
 
-## Controls
+## Enemy AI and stealth
 
-- **Desktop:** A/D or arrows move; Space/W/Up jump (tap for a short jump, hold for higher); second press in air performs the double jump; S/Down crouch.
-- **Shift:** dash; **E:** grapple (tap to attach, tap again to release); **J/Z:** katana; **hold K/X:** block/parry; **G:** distraction; **F:** contextual interaction; **Esc:** pause.
-- **Android:** left analog virtual joystick; independent action buttons. The contextual `ДЕЙСТВИЕ` button appears only near usable objects. Each finger has an independent owner, so movement and interactions/combat actions can be combined.
+The existing FSM states remain `PATROL`, `ALERT`, `INVESTIGATE`, `CHASE`, `ATTACK`, `SEARCH`, `RETURN`, `STAGGER` and `KNOCKBACK`. Guard, Scout and Heavy Guard retain their different vision, hearing, reaction and search profiles. Suspicion is increased by vision/noise through the existing detection system; hearing uses event position only. A heard distraction sends guards to the impact position, not to the player's current position.
 
-## Mission systems
+## Ranking rubric
 
-- `MissionManager` owns objectives, world flags, unique collection IDs, counters and mission completion/failure. Scripted failure rules call `_fail_mission(reason)` and open the D-grade results screen; ordinary player death uses checkpoints and is not an automatic mission failure.
-- `ObjectiveManager` enforces prerequisite-based objective progression. The archive can be collected before the alarm is disabled; evacuation remains locked until both are complete.
-- `InteractionSystem` selects the nearest available object and exposes a contextual touch prompt. Doors have physical collision until opened; one-shot items are deduplicated by stable IDs.
-- `AlarmSystem` drives CALM / LOCAL_ALERT / GLOBAL_ALARM. The signal broadcasts one noise event from the device location into the existing v0.7 `NoiseSystem`; guards respond through their existing AI, not a second detection implementation.
-- `CheckpointSystem` stores position, alarm-device state and a progress snapshot. On death, the current run's collected IDs/objectives/stats remain live, world objects are reconciled from those IDs/flags, and enemies are recreated at their configured patrol spawns. Time and performance counters are not rewound.
-- `TutorialSystem` has a persistent enable/disable setting. Short hints can disappear on the corresponding action or by timeout.
-- `MissionResults` scores S/A/B/C/D and lists all optional objectives. S/A/B use explicit time thresholds plus stealth/objective conditions; C is other successful completion; D is mission failure.
-- Optional challenges: finish without detection (`ghost_run`), without neutralizations (`no_kills`), find both secrets (`all_secrets`) and collect both documents (`all_documents`). All are independent from extraction requirements.
-
-## Sound and visuals
-
-The mission uses the project's procedural night-village art direction: moonlit parallax silhouettes, Japanese-style houses, roofs, lanterns, bamboo, watchtower, archive facade, low-cost fog and falling leaves. Six original generated PCM WAV assets provide a looped night ambience, wood/grass footsteps, interaction feedback, document pickup and alarm signal. No third-party artwork/audio is included.
+Successful missions start at 1000 points. The score is reduced by time after 420 seconds (0.25 points/sec, max 180), detections (90 each, max 360), alarms (65 each, max 260), damage (0.7/HP, max 120), neutralizations (20 each, max 100), missing secrets (35 each) and missing documents (50 each). Optional objectives add 20 each (max 80). Combat execution adds up to 30 points for combo hit accuracy and up to 40 for parries. Score thresholds: **S ≥ 920**, **A ≥ 820**, **B ≥ 680**, **C** for other successful finishes, **D** for failure. These thresholds and deductions are intentionally fixed and tested.
 
 ## Run and validate
 
-Open the project folder in **Godot 4.3** and run `scenes/Main.tscn` (F6/F5). Headless commands:
+Open this folder in **Godot 4.3** and run `scenes/Main.tscn` (F6/F5). Headless validation commands:
 
 ```bash
 godot --headless --path . --editor --quit
@@ -49,22 +42,35 @@ godot --headless --path . --quit-after 120
 godot --headless --path . -s tests/godot/gameplay_smoke_test.gd
 godot --headless --path . -s tests/godot/stealth_ai_test.gd
 godot --headless --path . -s tests/godot/mission_systems_test.gd
+godot --headless --path . -s tests/godot/v081_grapple_touch_test.gd
+godot --headless --path . -s tests/godot/v09_gameplay_systems_test.gd
+godot --headless --path . -s tests/godot/v10_background_parallax_test.gd
 python -m pytest -q
 ```
 
-The GitHub Actions workflow contains Python static contracts, Godot 4.3 import/scene smoke tests, multitouch/gameplay tests, AI/stealth tests and mission-system tests. A separate workflow is configured to build a debug Android arm64 APK.
+GitHub Actions contains Python source-contract tests, Godot 4.3 import/parser and scene smoke tests, existing gameplay/stealth/mission/grapple tests and the new v0.9 combat/AI/noise/checkpoint/ranking runtime scenario. The Android workflow is configured for a debug arm64 APK at `build/SilentBlade-v0.10.0-debug.apk`.
 
-**Verification limitation for this delivery:** the authoring environment did not have Godot 4.3, Android SDK/ADB, Docker/Podman or a configured Git remote. Python tests and archive checks can run locally here; Godot headless tests and Android export are included in CI but were not executed in this environment. No APK is bundled.
+**Verification limitation for this delivery:** the authoring environment did not have Godot 4.3, Android SDK/ADB, Docker/Podman or a configured Git remote. The Python suite and static configuration checks were run locally. Godot parser/runtime, GitHub Actions execution, Android export and device testing were not performed in this environment. No APK is bundled.
 
 ## Known scope limits
 
-- Enemy patrol/search movement remains horizontal and uses placed patrol bounds; there is no cross-platform navmesh/pathfinding or autonomous enemy jumping.
-- Light/dark are low-cost stealth exposure zones, not dynamic `Light2D` shadow casting.
-- Sound is radius/intensity based and is not attenuated by walls.
-- Checkpoints are run-session checkpoints, not persistent disk save slots. Unique item IDs and world flags prevent duplication during death/respawn within the active run.
-- `ПРОДОЛЖИТЬ` displays an honest campaign handoff; Mission 02 is not included in v0.8.
-- The level is a vertical slice, not the complete multi-mission campaign.
+- Enemy patrol/search movement is horizontal along placed patrol bounds; cross-platform navigation and autonomous enemy jumping are not implemented.
+- Dynamic `Light2D` shadows are not implemented; stealth illumination continues to use low-cost light/dark exposure zones.
+- Sound propagation remains radius/intensity based and is not attenuated by walls.
+- Checkpoints preserve progress for the active run; campaign-wide persistent save slots are not implemented.
+- Combat character animation is procedural state-driven drawing rather than imported sprite sheets. The state/timing interface is extensible for future `AnimationPlayer` or `AnimatedSprite2D` assets.
 
 ## Asset provenance
 
-No third-party artwork, music, fonts or commercial assets are included. Level art and VFX are procedural GDScript drawing; the WAV sound effects and ambience are original synthesized assets generated for this mission.
+No third-party artwork, music, fonts or commercial assets are included. Level art and VFX use procedural GDScript drawing; existing original synthesized WAV assets remain part of Mission 01.
+
+
+## v0.10.0 graphics integration — stage 1
+
+- Integrated all 7 Movement animations (42 frames) and 3 selected Mobility animations (19 frames) through a visual-only `AnimatedSprite2D` adapter.
+- Preserved Wall Climb and Wall Slide source frames but kept them on the procedural fallback; their source art embeds wall elements.
+- Integrated all 5 Bamboo Forest panorama layers using `Parallax2D`.
+- Combat Pack was not integrated. Combat, physics, hitboxes, Grappling Hook 2.0, AI, stealth, checkpoints, ranking and Android controls remain on their existing logic.
+- Python asset-contract tests and Godot runtime tests are included. Local Godot runtime and Android export are not claimed unless actually executed.
+
+See `docs/V0.10_GRAPHICS_INTEGRATION.md` and `docs/TEST_REPORT_V0.10.md`.

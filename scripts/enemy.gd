@@ -22,6 +22,8 @@ const FALL_LIMIT_Y := 1200.0
 const VISION_COLLISION_MASK := 1
 const LOST_SIGHT_GRACE := 0.82
 const NOISE_MIN_STRENGTH := 0.055
+const STUCK_RECOVERY_TIME := 1.85
+const ENEMY_ANIMATION_STATES := ["IDLE", "PATROL", "ALERT", "INVESTIGATE", "CHASE", "ATTACK", "HIT", "STAGGER", "KNOCKBACK", "DEATH"]
 
 # Combat and stealth traits are all runtime profile data; every archetype has a different
 # perception/response model in addition to its original combat profile.
@@ -34,7 +36,7 @@ const ENEMY_PROFILES := {
 		"vision_range": 430.0, "vision_angle": 82.0, "hearing_sensitivity": 1.0,
 		"reaction_speed": 0.72, "search_time": 3.2, "suspicion_time": 1.8,
 		"detection_rate": 0.68, "vision_interval": 0.14, "chase_multiplier": 1.32,
-		"investigate_multiplier": 0.92, "search_radius": 86.0
+		"investigate_multiplier": 0.92, "search_radius": 86.0, "patrol_wait": 0.85
 	},
 	"Scout": {
 		"health": 42.0, "movement_speed": 145.0, "attack_damage": 12.0,
@@ -44,7 +46,7 @@ const ENEMY_PROFILES := {
 		"vision_range": 520.0, "vision_angle": 108.0, "hearing_sensitivity": 1.32,
 		"reaction_speed": 1.18, "search_time": 2.6, "suspicion_time": 1.15,
 		"detection_rate": 0.92, "vision_interval": 0.10, "chase_multiplier": 1.48,
-		"investigate_multiplier": 1.12, "search_radius": 118.0
+		"investigate_multiplier": 1.12, "search_radius": 118.0, "patrol_wait": 0.55
 	},
 	"Heavy Guard": {
 		"health": 145.0, "movement_speed": 48.0, "attack_damage": 32.0,
@@ -54,7 +56,7 @@ const ENEMY_PROFILES := {
 		"vision_range": 370.0, "vision_angle": 72.0, "hearing_sensitivity": 0.78,
 		"reaction_speed": 0.48, "search_time": 4.4, "suspicion_time": 2.5,
 		"detection_rate": 0.48, "vision_interval": 0.18, "chase_multiplier": 1.18,
-		"investigate_multiplier": 0.78, "search_radius": 72.0
+		"investigate_multiplier": 0.78, "search_radius": 72.0, "patrol_wait": 1.25
 	}
 }
 
@@ -87,6 +89,14 @@ var vision_interval := 0.14
 var chase_multiplier := 1.32
 var investigate_multiplier := 0.92
 var search_radius := 86.0
+var patrol_wait_duration := 0.85
+var patrol_pause_timer := 0.0
+var patrol_look_timer := 0.0
+var stuck_timer := 0.0
+var _last_motion_position := Vector2.ZERO
+var animation_state := "PATROL"
+var animation_elapsed := 0.0
+var heard_noise_ids: Dictionary = {}
 var target: SilentBladePlayer
 var noise_system: SilentBladeNoiseSystem
 var stealth_system: SilentBladeStealthSystem
@@ -97,6 +107,7 @@ var attack_facing := -1
 var attack_serial := 0
 var current_attack_resolved := false
 var is_dead := false
+var death_timer := 0.22
 var knockback_timer := 0.0
 var body_shape: CollisionShape2D
 var hit_flash_timer := 0.0
@@ -165,9 +176,16 @@ func _apply_enemy_profile() -> void:
 	chase_multiplier = float(profile["chase_multiplier"])
 	investigate_multiplier = float(profile["investigate_multiplier"])
 	search_radius = float(profile["search_radius"])
+	patrol_wait_duration = float(profile.get("patrol_wait", 0.85))
 
 func _physics_process(delta: float) -> void:
 	if is_dead:
+		death_timer = maxf(0.0, death_timer - delta)
+		if death_timer <= 0.0:
+			queue_free()
+		else:
+			_update_animation_state(delta)
+			queue_redraw()
 		return
 	if global_position.y > FALL_LIMIT_Y:
 		is_dead = true
@@ -187,11 +205,7 @@ func _physics_process(delta: float) -> void:
 	var dy := absf(target.global_position.y - global_position.y)
 	match state:
 		"PATROL":
-			velocity.x = direction * speed
-			if global_position.x < left_limit:
-				direction = 1
-			elif global_position.x > right_limit:
-				direction = -1
+			_update_patrol_state(delta)
 		"ALERT":
 			velocity.x = move_toward(velocity.x, 0.0, 1200.0 * delta)
 			var look_point: Vector2 = target.global_position if is_player_visible else investigate_position
@@ -255,8 +269,79 @@ func _physics_process(delta: float) -> void:
 				_resume_after_stun()
 
 	velocity.y += 1200.0 * delta
+	var motion_start := global_position
 	move_and_slide()
+	_update_stuck_recovery(delta, motion_start)
+	_update_animation_state(delta)
 	queue_redraw()
+
+func _update_patrol_state(delta: float) -> void:
+	if patrol_pause_timer > 0.0:
+		patrol_pause_timer = maxf(0.0, patrol_pause_timer - delta)
+		velocity.x = move_toward(velocity.x, 0.0, 1200.0 * delta)
+		patrol_look_timer -= delta
+		if patrol_look_timer <= 0.0:
+			direction *= -1
+			patrol_look_timer = randf_range(0.55, 1.15)
+		return
+	velocity.x = direction * speed
+	if global_position.x < left_limit:
+		direction = 1
+		patrol_pause_timer = patrol_wait_duration * randf_range(0.85, 1.35)
+		patrol_look_timer = 0.4
+	elif global_position.x > right_limit:
+		direction = -1
+		patrol_pause_timer = patrol_wait_duration * randf_range(0.85, 1.35)
+		patrol_look_timer = 0.4
+
+func _update_stuck_recovery(delta: float, previous_position: Vector2) -> void:
+	if state not in ["PATROL", "INVESTIGATE", "CHASE", "RETURN"] or absf(velocity.x) < 20.0:
+		stuck_timer = 0.0
+		return
+	if absf(global_position.x - previous_position.x) < 0.45:
+		stuck_timer += delta
+		if stuck_timer >= STUCK_RECOVERY_TIME:
+			_recover_from_stuck()
+	else:
+		stuck_timer = 0.0
+
+func _recover_from_stuck() -> void:
+	stuck_timer = 0.0
+	direction *= -1
+	if state == "PATROL":
+		patrol_pause_timer = 0.0
+		if direction < 0:
+			left_limit = maxf(home_x - 260.0, left_limit - 80.0)
+		else:
+			right_limit = minf(home_x + 260.0, right_limit + 80.0)
+	elif state == "INVESTIGATE" or state == "CHASE":
+		velocity.x = direction * speed * 0.5
+	else:
+		_set_ai_state("PATROL")
+
+func _update_animation_state(delta: float) -> void:
+	var next_state := "IDLE"
+	if is_dead:
+		next_state = "DEATH"
+	elif hit_flash_timer > 0.0:
+		next_state = "HIT"
+	elif state == "STAGGER":
+		next_state = "STAGGER"
+	elif state == "KNOCKBACK":
+		next_state = "KNOCKBACK"
+	elif state in ["ALERT", "INVESTIGATE", "CHASE", "ATTACK"]:
+		next_state = state
+	elif state == "PATROL" and absf(velocity.x) > 12.0:
+		next_state = "PATROL"
+	else:
+		next_state = "IDLE"
+	if next_state not in ENEMY_ANIMATION_STATES:
+		next_state = "IDLE"
+	if animation_state != next_state:
+		animation_state = next_state
+		animation_elapsed = 0.0
+	else:
+		animation_elapsed += delta
 
 func _update_perception(delta: float) -> void:
 	vision_accumulator += delta
@@ -309,14 +394,24 @@ func on_noise_event(event: Dictionary) -> void:
 		return
 	if not event.has("position") or not event.has("radius") or not event.has("intensity"):
 		return
+	var event_id := int(event.get("id", 0))
+	if event_id > 0 and heard_noise_ids.has(event_id):
+		return
+	if event_id > 0:
+		heard_noise_ids[event_id] = true
+		while heard_noise_ids.size() > 96:
+			heard_noise_ids.erase(heard_noise_ids.keys()[0])
 	var event_position: Vector2 = event["position"]
 	var event_radius := float(event["radius"])
 	var event_intensity := float(event["intensity"])
+	var event_weight := float(event.get("event_weight", 1.0))
+	var event_priority := int(event.get("priority", 1))
+	var priority_factor := 0.82 + clampf(float(event_priority) / 5.0, 0.0, 1.0) * 0.28
 	var distance := global_position.distance_to(event_position)
 	var hearing_range := event_radius * clampf(hearing_sensitivity, 0.5, 1.5)
 	if hearing_range <= 0.0 or distance > hearing_range:
 		return
-	var strength := event_intensity * hearing_sensitivity * (1.0 - distance / hearing_range)
+	var strength := event_intensity * event_weight * hearing_sensitivity * priority_factor * (1.0 - distance / hearing_range)
 	if strength < NOISE_MIN_STRENGTH:
 		return
 	# A sound gives only its emission position. It never updates the player's live location.
@@ -335,6 +430,28 @@ func on_noise_event(event: Dictionary) -> void:
 		# Further nearby sounds may refine the destination, but cannot keep resetting the timer.
 		state_timer = minf(state_timer, reaction_delay)
 	detection_changed.emit(detection_meter, detection_stage)
+
+func receive_team_alert(source_position: Vector2, radius: float, alert_kind: String) -> bool:
+	if is_dead or state in ["ATTACK", "KNOCKBACK"]:
+		return false
+	if global_position.distance_to(source_position) > maxf(0.0, radius):
+		return false
+	# AlarmSystem emits one GLOBAL_ALARM noise and then broadcasts the same bounded area.
+	# Ignore the duplicate broadcast if this enemy already processed that exact alarm event.
+	if alert_kind == "GLOBAL" and last_noise_type == "GLOBAL_ALARM" and is_equal_approx(investigate_position.distance_to(source_position), 0.0):
+		return true
+	# Team messages communicate only a suspicious area, never the player's live transform.
+	investigate_position = source_position
+	has_investigation_position = true
+	last_noise_type = "TEAM_%s" % alert_kind
+	_detection_system.add_suspicion(0.16 if alert_kind == "LOCAL" else 0.22)
+	detection_meter = float(_detection_system.meter)
+	detection_stage = String(_detection_system.stage)
+	if state not in ["CHASE", "SEARCH"]:
+		if _set_ai_state("ALERT"):
+			state_timer = minf(state_timer if state_timer > 0.0 else 0.34, 0.34)
+	detection_changed.emit(detection_meter, detection_stage)
+	return true
 
 func _set_ai_state(next_state: String) -> bool:
 	if state == next_state:
@@ -443,14 +560,20 @@ func receive_damage(amount: float, source_position: Vector2, knockback_force: fl
 	if is_zero_approx(knockback_direction):
 		knockback_direction = 1.0
 	var knockback_force_applied := minf(maxf(0.0, knockback_force) / maxf(0.1, knockback_resistance), 520.0)
-	velocity.x = knockback_direction * knockback_force_applied
-	velocity.y = minf(velocity.y, -78.0)
-	knockback_timer = clampf(knockback_force_applied / 760.0 + 0.08, KNOCKBACK_MIN_TIME, KNOCKBACK_MAX_TIME)
 	attack_phase = ""
-	if not _set_ai_state("KNOCKBACK"):
-		state = "KNOCKBACK"
-	phase_timer = knockback_timer
 	current_attack_resolved = true
+	if final_damage >= 34.0 or knockback_force_applied >= 285.0:
+		velocity.x = knockback_direction * knockback_force_applied
+		velocity.y = minf(velocity.y, -78.0)
+		knockback_timer = clampf(knockback_force_applied / 760.0 + 0.08, KNOCKBACK_MIN_TIME, KNOCKBACK_MAX_TIME)
+		if not _set_ai_state("KNOCKBACK"):
+			state = "KNOCKBACK"
+		phase_timer = knockback_timer
+	else:
+		velocity.x = 0.0
+		phase_timer = 0.38 if enemy_type != "Heavy Guard" else 0.30
+		if not _set_ai_state("STAGGER"):
+			state = "STAGGER"
 	queue_redraw()
 
 func _die() -> void:
@@ -459,15 +582,29 @@ func _die() -> void:
 	is_dead = true
 	health = 0.0
 	state = "DEAD"
+	animation_state = "DEATH"
+	death_timer = 0.22
 	velocity = Vector2.ZERO
 	collision_layer = 0
 	collision_mask = 0
 	if is_instance_valid(body_shape):
 		body_shape.set_deferred("disabled", true)
 	died.emit(enemy_type)
-	queue_free()
+	queue_redraw()
 
 func _draw() -> void:
+	if animation_state == "DEATH":
+		var progress := clampf(1.0 - death_timer / 0.22, 0.0, 1.0)
+		var alpha := 0.95 - progress * 0.45
+		var fallen_color := Color(0.12, 0.15, 0.22, alpha)
+		var armor_tint := Color(0.34, 0.38, 0.48, alpha)
+		draw_line(Vector2(-28.0, -8.0 + progress * 3.0), Vector2(28.0, -8.0 + progress * 3.0), fallen_color, 15.0)
+		draw_circle(Vector2(31.0, -17.0 + progress * 2.0), 10.0, armor_tint)
+		draw_line(Vector2(-8.0, -8.0), Vector2(-27.0, 5.0 + progress * 3.0), fallen_color, 5.0)
+		draw_line(Vector2(7.0, -8.0), Vector2(29.0, 5.0 + progress * 3.0), fallen_color, 5.0)
+		draw_line(Vector2(-7.0, -10.0), Vector2(-20.0, -24.0), armor_tint, 4.0)
+		draw_line(Vector2(13.0, -10.0), Vector2(28.0, -24.0), armor_tint, 4.0)
+		return
 	var body_color := Color("20283a")
 	var armor_color := Color("41495b")
 	match enemy_type:
@@ -491,6 +628,16 @@ func _draw() -> void:
 		body_top = -59.0
 		body_height = 49.0
 	draw_rect(Rect2(-body_width * 0.5, body_top, body_width, body_height), body_color)
+	var gait := sin(animation_elapsed * (12.0 if enemy_type == "Scout" else 8.0))
+	var limb_swing := gait * 7.0 if animation_state == "PATROL" or animation_state == "CHASE" else 0.0
+	if animation_state == "KNOCKBACK":
+		limb_swing = -8.0 * float(direction)
+	elif animation_state == "STAGGER":
+		limb_swing = sin(animation_elapsed * 24.0) * 4.0
+	draw_line(Vector2(-body_width * 0.22, -4.0), Vector2(-body_width * 0.25 - limb_swing, 0.0), armor_color.lightened(0.12), 4.0)
+	draw_line(Vector2(body_width * 0.22, -4.0), Vector2(body_width * 0.25 + limb_swing, 0.0), armor_color.lightened(0.12), 4.0)
+	draw_line(Vector2(-body_width * 0.5, body_top + 10.0), Vector2(-body_width * 0.5 - limb_swing, body_top + 25.0), body_color.lightened(0.18), 4.0)
+	draw_line(Vector2(body_width * 0.5, body_top + 10.0), Vector2(body_width * 0.5 + limb_swing, body_top + 25.0), body_color.lightened(0.18), 4.0)
 	draw_rect(Rect2(-body_width * 0.5 - 2.0, body_top - 10.0, body_width + 4.0, 16.0), armor_color)
 	draw_rect(Rect2(-body_width * 0.5, -10.0, body_width * 0.34, 10.0), Color("0d1220"))
 	draw_rect(Rect2(body_width * 0.12, -10.0, body_width * 0.34, 10.0), Color("0d1220"))

@@ -3,6 +3,8 @@ class_name SilentBladeCheckpointSystem
 
 signal checkpoint_activated(checkpoint_id: String, position: Vector2)
 
+const SNAPSHOT_VERSION := 2
+
 var checkpoint_id := "start"
 var respawn_position := Vector2(150.0, 580.0)
 var alarm_enabled := true
@@ -22,6 +24,7 @@ func activate(id: String, position: Vector2, current_alarm_enabled: bool, state:
 
 func get_snapshot() -> Dictionary:
 	return {
+		"version": SNAPSHOT_VERSION,
 		"checkpoint_id": checkpoint_id,
 		"respawn_position": respawn_position,
 		"alarm_enabled": alarm_enabled,
@@ -30,7 +33,7 @@ func get_snapshot() -> Dictionary:
 	}
 
 func restore(snapshot: Dictionary) -> void:
-	if snapshot.is_empty():
+	if snapshot.is_empty() or int(snapshot.get("version", 1)) > SNAPSHOT_VERSION:
 		return
 	checkpoint_id = String(snapshot.get("checkpoint_id", checkpoint_id))
 	respawn_position = snapshot.get("respawn_position", respawn_position)

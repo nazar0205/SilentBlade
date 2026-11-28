@@ -14,12 +14,12 @@ class_name SilentBladeTouchControls
 
 signal pause_pressed
 
-@export var button_scale := 1.0:
+@export var button_scale := 0.92:
 	set(value):
 		button_scale = clampf(value, 0.6, 1.6)
 		if is_node_ready():
 			_relayout()
-@export var button_opacity := 1.0:
+@export var button_opacity := 0.78:
 	set(value):
 		button_opacity = clampf(value, 0.2, 1.0)
 		queue_redraw()
@@ -33,25 +33,25 @@ const BASE_SIZE := Vector2(1280.0, 720.0)
 const MOVE_LEFT := "move_left"
 const MOVE_RIGHT := "move_right"
 const STICK_ZONE_RATIO := 0.46
-const STICK_RADIUS := 104.0
-const STICK_KNOB_RADIUS := 44.0
+const STICK_RADIUS := 96.0
+const STICK_KNOB_RADIUS := 38.0
 const STICK_DEADZONE := 0.20
 const STICK_EDGE_MARGIN := 18.0
-const HIT_PADDING := 14.0
-const PAUSE_RADIUS := 30.0
-const PAUSE_HIT_RADIUS := 46.0
+const HIT_PADDING := 10.0
+const PAUSE_RADIUS := 28.0
+const PAUSE_HIT_RADIUS := 42.0
 
 # offset = distance of the button centre from the bottom-right corner (x to the left, y upwards)
 # in the 1280x720 design space. Everything is scaled with the real viewport size at runtime.
 const BUTTON_DEFS := [
-	{"action": "attack", "label": "УДАР", "glyph": "", "offset": Vector2(124.0, 124.0), "radius": 66.0},
-	{"action": "jump", "label": "ПРЫЖОК", "glyph": "", "offset": Vector2(124.0, 262.0), "radius": 58.0},
-	{"action": "dash", "label": "РЫВОК", "glyph": "", "offset": Vector2(256.0, 110.0), "radius": 52.0},
-	{"action": "grapple", "label": "КРЮК", "glyph": "", "offset": Vector2(256.0, 232.0), "radius": 52.0},
-	{"action": "block", "label": "БЛОК", "glyph": "", "offset": Vector2(370.0, 120.0), "radius": 48.0},
-	{"action": "crouch", "label": "", "glyph": "crouch", "offset": Vector2(370.0, 240.0), "radius": 46.0},
-	{"action": "distract", "label": "ШУМ", "glyph": "", "offset": Vector2(465.0, 345.0), "radius": 38.0},
-	{"action": "interact", "label": "ДЕЙСТВИЕ", "glyph": "", "offset": Vector2(545.0, 255.0), "radius": 48.0, "context": true}
+	{"action": "attack", "label": "УДАР", "glyph": "", "offset": Vector2(112.0, 105.0), "radius": 52.0},
+	{"action": "jump", "label": "ПРЫЖ", "glyph": "", "offset": Vector2(112.0, 250.0), "radius": 48.0},
+	{"action": "dash", "label": "РЫВОК", "glyph": "", "offset": Vector2(254.0, 105.0), "radius": 44.0},
+	{"action": "grapple", "label": "КРЮК", "glyph": "", "offset": Vector2(254.0, 250.0), "radius": 44.0},
+	{"action": "block", "label": "БЛОК", "glyph": "", "offset": Vector2(396.0, 105.0), "radius": 40.0},
+	{"action": "crouch", "label": "", "glyph": "crouch", "offset": Vector2(396.0, 250.0), "radius": 38.0},
+	{"action": "distract", "label": "ШУМ", "glyph": "", "offset": Vector2(520.0, 105.0), "radius": 36.0},
+	{"action": "interact", "label": "АКТ", "glyph": "", "offset": Vector2(520.0, 250.0), "radius": 42.0, "context": true}
 ]
 
 var enabled := true
@@ -103,14 +103,14 @@ func set_interaction_prompt(value: String) -> void:
 
 func _interaction_button_label() -> String:
 	if interaction_prompt.contains("ОТКЛЮЧИТЬ"):
-		return "ОТКЛЮЧИТЬ"
+		return "OFF"
 	if interaction_prompt.contains("ЗАБРАТЬ") or interaction_prompt.contains("ТАЙНИК") or interaction_prompt.contains("ЗАПИСКА"):
 		return "ВЗЯТЬ"
 	if interaction_prompt.contains("ЭВАКУАЦИЯ"):
-		return "УЙТИ"
+		return "ВЫХОД"
 	if interaction_prompt.contains("ОТКРЫТЬ"):
-		return "ОТКРЫТЬ"
-	return "ДЕЙСТВИЕ"
+		return "ДВЕРЬ"
+	return "АКТ"
 
 func set_enabled(value: bool) -> void:
 	if enabled == value:
@@ -398,22 +398,22 @@ func _draw_stick() -> void:
 	var active := _stick_finger != -1
 	var radius := STICK_RADIUS * _ui_scale
 	var knob_radius := STICK_KNOB_RADIUS * _ui_scale
-	var base_alpha := (0.55 if active else 0.38) * button_opacity
-	var ring_alpha := (0.85 if active else 0.55) * button_opacity
+	var base_alpha := (0.48 if active else 0.30) * button_opacity
+	var ring_alpha := (0.74 if active else 0.46) * button_opacity
 	draw_circle(_stick_origin, radius, Color(0.035, 0.045, 0.085, base_alpha))
 	draw_arc(_stick_origin, radius, 0.0, TAU, 56, Color(0.78, 0.76, 0.84, ring_alpha), 3.0 * _ui_scale)
-	draw_circle(_stick_knob, knob_radius, Color(0.55, 0.57, 0.68, (0.85 if active else 0.6) * button_opacity))
+	draw_circle(_stick_knob, knob_radius, Color(0.55, 0.57, 0.68, (0.78 if active else 0.48) * button_opacity))
 	draw_arc(_stick_knob, knob_radius, 0.0, TAU, 40, Color(0.94, 0.91, 0.95, 0.9 * button_opacity), 2.0 * _ui_scale)
 
 func _draw_button(button: Dictionary, font: Font, font_size: int) -> void:
 	var center: Vector2 = button["center"]
 	var radius: float = button["radius"]
 	var action: String = button["action"]
-	var fill := Color(0.09, 0.11, 0.18, 0.60 * button_opacity)
-	var ring := Color(0.78, 0.72, 0.78, 0.75 * button_opacity)
+	var fill := Color(0.09, 0.11, 0.18, 0.52 * button_opacity)
+	var ring := Color(0.78, 0.72, 0.78, 0.66 * button_opacity)
 	if _held_by.has(action):
-		fill = Color(0.55, 0.12, 0.22, 0.85 * button_opacity)
-		ring = Color(1.0, 0.82, 0.86, 0.95 * button_opacity)
+		fill = Color(0.55, 0.12, 0.22, 0.78 * button_opacity)
+		ring = Color(1.0, 0.82, 0.86, 0.90 * button_opacity)
 	draw_circle(center, radius, fill)
 	draw_arc(center, radius, 0.0, TAU, 48, ring, 3.0 * _ui_scale)
 	var label: String = button["label"]

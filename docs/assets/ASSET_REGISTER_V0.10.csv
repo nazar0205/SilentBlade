@@ -1,0 +1,79 @@
+asset,source,license_or_rights,status,destination,notes
+crouch_01.png,silent_blade_movement_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/crouch/crouch_01.png,200x200 movement frame
+crouch_02.png,silent_blade_movement_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/crouch/crouch_02.png,200x200 movement frame
+crouch_03.png,silent_blade_movement_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/crouch/crouch_03.png,200x200 movement frame
+crouch_04.png,silent_blade_movement_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/crouch/crouch_04.png,200x200 movement frame
+fall_01.png,silent_blade_movement_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/fall/fall_01.png,200x200 movement frame
+fall_02.png,silent_blade_movement_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/fall/fall_02.png,200x200 movement frame
+fall_03.png,silent_blade_movement_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/fall/fall_03.png,200x200 movement frame
+fall_04.png,silent_blade_movement_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/fall/fall_04.png,200x200 movement frame
+idle_01.png,silent_blade_movement_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/idle/idle_01.png,200x200 movement frame
+idle_02.png,silent_blade_movement_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/idle/idle_02.png,200x200 movement frame
+idle_03.png,silent_blade_movement_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/idle/idle_03.png,200x200 movement frame
+idle_04.png,silent_blade_movement_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/idle/idle_04.png,200x200 movement frame
+idle_05.png,silent_blade_movement_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/idle/idle_05.png,200x200 movement frame
+idle_06.png,silent_blade_movement_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/idle/idle_06.png,200x200 movement frame
+idle_07.png,silent_blade_movement_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/idle/idle_07.png,200x200 movement frame
+idle_08.png,silent_blade_movement_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/idle/idle_08.png,200x200 movement frame
+jump_01.png,silent_blade_movement_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/jump/jump_01.png,200x200 movement frame
+jump_02.png,silent_blade_movement_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/jump/jump_02.png,200x200 movement frame
+jump_03.png,silent_blade_movement_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/jump/jump_03.png,200x200 movement frame
+jump_04.png,silent_blade_movement_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/jump/jump_04.png,200x200 movement frame
+jump_05.png,silent_blade_movement_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/jump/jump_05.png,200x200 movement frame
+jump_06.png,silent_blade_movement_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/jump/jump_06.png,200x200 movement frame
+land_01.png,silent_blade_movement_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/land/land_01.png,200x200 movement frame
+land_02.png,silent_blade_movement_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/land/land_02.png,200x200 movement frame
+land_03.png,silent_blade_movement_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/land/land_03.png,200x200 movement frame
+land_04.png,silent_blade_movement_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/land/land_04.png,200x200 movement frame
+dash_01.png,silent_blade_mobility_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/mobility/dash/dash_01.png,256x256 mobility frame
+dash_02.png,silent_blade_mobility_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/mobility/dash/dash_02.png,256x256 mobility frame
+dash_03.png,silent_blade_mobility_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/mobility/dash/dash_03.png,256x256 mobility frame
+dash_04.png,silent_blade_mobility_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/mobility/dash/dash_04.png,256x256 mobility frame
+dash_05.png,silent_blade_mobility_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/mobility/dash/dash_05.png,256x256 mobility frame
+dash_06.png,silent_blade_mobility_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/mobility/dash/dash_06.png,256x256 mobility frame
+grapple_shoot_01.png,silent_blade_mobility_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/mobility/grapple_shoot/grapple_shoot_01.png,256x256 mobility frame
+grapple_shoot_02.png,silent_blade_mobility_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/mobility/grapple_shoot/grapple_shoot_02.png,256x256 mobility frame
+grapple_shoot_03.png,silent_blade_mobility_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/mobility/grapple_shoot/grapple_shoot_03.png,256x256 mobility frame
+grapple_shoot_04.png,silent_blade_mobility_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/mobility/grapple_shoot/grapple_shoot_04.png,256x256 mobility frame
+grapple_shoot_05.png,silent_blade_mobility_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/mobility/grapple_shoot/grapple_shoot_05.png,256x256 mobility frame
+grapple_swing_01.png,silent_blade_mobility_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/mobility/grapple_swing/grapple_swing_01.png,256x256 mobility frame
+grapple_swing_02.png,silent_blade_mobility_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/mobility/grapple_swing/grapple_swing_02.png,256x256 mobility frame
+grapple_swing_03.png,silent_blade_mobility_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/mobility/grapple_swing/grapple_swing_03.png,256x256 mobility frame
+grapple_swing_04.png,silent_blade_mobility_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/mobility/grapple_swing/grapple_swing_04.png,256x256 mobility frame
+grapple_swing_05.png,silent_blade_mobility_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/mobility/grapple_swing/grapple_swing_05.png,256x256 mobility frame
+grapple_swing_06.png,silent_blade_mobility_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/mobility/grapple_swing/grapple_swing_06.png,256x256 mobility frame
+grapple_swing_07.png,silent_blade_mobility_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/mobility/grapple_swing/grapple_swing_07.png,256x256 mobility frame
+grapple_swing_08.png,silent_blade_mobility_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/mobility/grapple_swing/grapple_swing_08.png,256x256 mobility frame
+wall_climb_01.png,silent_blade_mobility_pack.zip,user-supplied; no independent license claim,retained_fallback_source,assets/characters/player/mobility/wall_climb/wall_climb_01.png,256x256 mobility frame; wall art remains fallback
+wall_climb_02.png,silent_blade_mobility_pack.zip,user-supplied; no independent license claim,retained_fallback_source,assets/characters/player/mobility/wall_climb/wall_climb_02.png,256x256 mobility frame; wall art remains fallback
+wall_climb_03.png,silent_blade_mobility_pack.zip,user-supplied; no independent license claim,retained_fallback_source,assets/characters/player/mobility/wall_climb/wall_climb_03.png,256x256 mobility frame; wall art remains fallback
+wall_climb_04.png,silent_blade_mobility_pack.zip,user-supplied; no independent license claim,retained_fallback_source,assets/characters/player/mobility/wall_climb/wall_climb_04.png,256x256 mobility frame; wall art remains fallback
+wall_climb_05.png,silent_blade_mobility_pack.zip,user-supplied; no independent license claim,retained_fallback_source,assets/characters/player/mobility/wall_climb/wall_climb_05.png,256x256 mobility frame; wall art remains fallback
+wall_climb_06.png,silent_blade_mobility_pack.zip,user-supplied; no independent license claim,retained_fallback_source,assets/characters/player/mobility/wall_climb/wall_climb_06.png,256x256 mobility frame; wall art remains fallback
+wall_slide_01.png,silent_blade_mobility_pack.zip,user-supplied; no independent license claim,retained_fallback_source,assets/characters/player/mobility/wall_slide/wall_slide_01.png,256x256 mobility frame; wall art remains fallback
+wall_slide_02.png,silent_blade_mobility_pack.zip,user-supplied; no independent license claim,retained_fallback_source,assets/characters/player/mobility/wall_slide/wall_slide_02.png,256x256 mobility frame; wall art remains fallback
+wall_slide_03.png,silent_blade_mobility_pack.zip,user-supplied; no independent license claim,retained_fallback_source,assets/characters/player/mobility/wall_slide/wall_slide_03.png,256x256 mobility frame; wall art remains fallback
+wall_slide_04.png,silent_blade_mobility_pack.zip,user-supplied; no independent license claim,retained_fallback_source,assets/characters/player/mobility/wall_slide/wall_slide_04.png,256x256 mobility frame; wall art remains fallback
+run_01.png,silent_blade_movement_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/run/run_01.png,200x200 movement frame
+run_02.png,silent_blade_movement_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/run/run_02.png,200x200 movement frame
+run_03.png,silent_blade_movement_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/run/run_03.png,200x200 movement frame
+run_04.png,silent_blade_movement_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/run/run_04.png,200x200 movement frame
+run_05.png,silent_blade_movement_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/run/run_05.png,200x200 movement frame
+run_06.png,silent_blade_movement_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/run/run_06.png,200x200 movement frame
+run_07.png,silent_blade_movement_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/run/run_07.png,200x200 movement frame
+run_08.png,silent_blade_movement_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/run/run_08.png,200x200 movement frame
+walk_01.png,silent_blade_movement_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/walk/walk_01.png,200x200 movement frame
+walk_02.png,silent_blade_movement_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/walk/walk_02.png,200x200 movement frame
+walk_03.png,silent_blade_movement_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/walk/walk_03.png,200x200 movement frame
+walk_04.png,silent_blade_movement_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/walk/walk_04.png,200x200 movement frame
+walk_05.png,silent_blade_movement_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/walk/walk_05.png,200x200 movement frame
+walk_06.png,silent_blade_movement_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/walk/walk_06.png,200x200 movement frame
+walk_07.png,silent_blade_movement_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/walk/walk_07.png,200x200 movement frame
+walk_08.png,silent_blade_movement_pack.zip,user-supplied; no independent license claim,integrated,assets/characters/player/walk/walk_08.png,200x200 movement frame
+player_mobility_frames.tres,silent_blade_mobility_pack.zip,user-supplied; no independent license claim,integrated_runtime_definition,assets/characters/player/player_mobility_frames.tres,SpriteFrames source; only selected Mobility animations are merged at runtime
+player_movement_frames.tres,silent_blade_movement_pack.zip,user-supplied; no independent license claim,integrated_runtime_definition,assets/characters/player/player_movement_frames.tres,SpriteFrames source; only selected Mobility animations are merged at runtime
+01_sky_moon_clouds.png,silent_blade_bamboo_forest_background_all_5_layers.zip,user-supplied; no independent license claim,integrated,assets/backgrounds/bamboo_forest/parallax/01_sky_moon_clouds.png,4096px panorama; decorative Parallax2D layer
+02_distant_mountains.png,silent_blade_bamboo_forest_background_all_5_layers.zip,user-supplied; no independent license claim,integrated,assets/backgrounds/bamboo_forest/parallax/02_distant_mountains.png,4096px panorama; decorative Parallax2D layer
+03_forest_cliffs_waterfalls.png,silent_blade_bamboo_forest_background_all_5_layers.zip,user-supplied; no independent license claim,integrated,assets/backgrounds/bamboo_forest/parallax/03_forest_cliffs_waterfalls.png,4096px panorama; decorative Parallax2D layer
+04_japanese_architecture.png,silent_blade_bamboo_forest_background_all_5_layers.zip,user-supplied; no independent license claim,integrated,assets/backgrounds/bamboo_forest/parallax/04_japanese_architecture.png,4096px panorama; decorative Parallax2D layer
+05_foreground_bamboo_rocks_grass.png,silent_blade_bamboo_forest_background_all_5_layers.zip,user-supplied; no independent license claim,integrated,assets/backgrounds/bamboo_forest/parallax/05_foreground_bamboo_rocks_grass.png,4096px panorama; decorative Parallax2D layer

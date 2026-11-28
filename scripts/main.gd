@@ -19,6 +19,12 @@ const GrassStepSound = preload("res://assets/audio/grass_step.wav")
 const InteractionSound = preload("res://assets/audio/interaction.wav")
 const DocumentPickupSound = preload("res://assets/audio/document_pickup.wav")
 const AlarmSignalSound = preload("res://assets/audio/alarm_signal.wav")
+const KatanaLightSound = preload("res://assets/audio/katana_light.wav")
+const KatanaHeavySound = preload("res://assets/audio/katana_heavy.wav")
+const ParryClangSound = preload("res://assets/audio/parry_clang.wav")
+const ImpactEffectScript = preload("res://scripts/combat/impact_effect.gd")
+const MAX_COMBAT_EFFECTS := 8
+const TOUCH_SETTINGS_PATH := "user://silent_blade_controls.cfg"
 
 var player: SilentBladePlayer
 var enemies: Array[SilentBladeEnemy] = []
@@ -36,7 +42,7 @@ var guard_label: Label
 var alert_label: Label
 var status_label: Label
 var pause_panel: PanelContainer
-var touch_controls: Control
+var touch_controls: SilentBladeTouchControls
 var noise_system: SilentBladeNoiseSystem
 var stealth_system: SilentBladeStealthSystem
 var detection_bar: ProgressBar
@@ -50,6 +56,11 @@ var tutorial_toggle_button: Button
 var ambience_player: AudioStreamPlayer
 var effects_player: AudioStreamPlayer
 var footstep_player: AudioStreamPlayer
+var combat_audio_player: AudioStreamPlayer
+var combat_effects: Array[Node2D] = []
+var camera_shake_timer := 0.0
+var camera_shake_strength := 0.0
+var camera_shake_phase := 0.0
 var results_data: Dictionary = {}
 var respawn_timer := 0.0
 var _tutorial_entries: Array = []
@@ -63,8 +74,6 @@ var game_over := false
 var mission_completed := false
 var start_screen := true
 var elapsed_time := 0.0
-var detections := 0
-var defeated_enemies := 0
 const FALL_LIMIT_Y := 900.0
 var anchors: Array[Vector2] = []
 
@@ -92,6 +101,7 @@ func _ready() -> void:
 	_build_camera()
 	_build_hud()
 	_build_interaction_system()
+	get_viewport().size_changed.connect(_on_viewport_size_changed)
 	_show_title()
 
 func _setup_input() -> void:
@@ -138,6 +148,10 @@ func _build_audio() -> void:
 	footstep_player.name = "FootstepEffects"
 	footstep_player.volume_db = -13.0
 	add_child(footstep_player)
+	combat_audio_player = AudioStreamPlayer.new()
+	combat_audio_player.name = "CombatFeedback"
+	combat_audio_player.volume_db = -10.0
+	add_child(combat_audio_player)
 
 func _play_mission_effect(stream: AudioStream, volume_db: float = -8.0) -> void:
 	if stream == null or not is_instance_valid(effects_player):
@@ -146,6 +160,43 @@ func _play_mission_effect(stream: AudioStream, volume_db: float = -8.0) -> void:
 	effects_player.stream = stream
 	effects_player.volume_db = volume_db
 	effects_player.play()
+
+func _play_combat_sound(stream: AudioStream) -> void:
+	if stream == null or not is_instance_valid(combat_audio_player):
+		return
+	combat_audio_player.stop()
+	combat_audio_player.stream = stream
+	combat_audio_player.play()
+
+func _spawn_combat_effect(world_position: Vector2, effect_kind: String, direction: int = 1) -> void:
+	for index in range(combat_effects.size() - 1, -1, -1):
+		if not is_instance_valid(combat_effects[index]):
+			combat_effects.remove_at(index)
+	if combat_effects.size() >= MAX_COMBAT_EFFECTS:
+		var oldest := combat_effects.pop_front()
+		if is_instance_valid(oldest):
+			oldest.queue_free()
+	var effect: SilentBladeImpactEffect = ImpactEffectScript.new()
+	effect.position = world_position
+	effect.configure(effect_kind, direction)
+	add_child(effect)
+	combat_effects.append(effect)
+
+func _request_camera_feedback(strength: float, duration: float = 0.10) -> void:
+	camera_shake_strength = maxf(camera_shake_strength, clampf(strength, 0.0, 4.0))
+	camera_shake_timer = maxf(camera_shake_timer, duration)
+
+func _update_camera_feedback(delta: float) -> void:
+	if not is_instance_valid(camera):
+		return
+	if camera_shake_timer <= 0.0:
+		camera.offset = Vector2.ZERO
+		camera_shake_strength = 0.0
+		return
+	camera_shake_timer = maxf(0.0, camera_shake_timer - delta)
+	camera_shake_phase += delta * 68.0
+	var fade := clampf(camera_shake_timer / 0.12, 0.0, 1.0)
+	camera.offset = Vector2(sin(camera_shake_phase) * camera_shake_strength * fade, cos(camera_shake_phase * 1.37) * camera_shake_strength * 0.48 * fade)
 
 func _play_footstep(is_grass: bool, sneaking: bool = false) -> void:
 	if not is_instance_valid(footstep_player) or footstep_player.playing:
@@ -175,7 +226,7 @@ func _build_mission_systems() -> void:
 	mission_manager = MissionManagerScript.new()
 	mission_manager.name = "MissionManager"
 	add_child(mission_manager)
-	var mission_data: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/missions/mission_01.json"))
+	var mission_data := JSON.parse_string(FileAccess.get_file_as_string("res://data/missions/mission_01.json"))
 	if mission_data is Dictionary:
 		mission_manager.start_mission(mission_data)
 		_tutorial_entries = mission_data.get("tutorial", [])
@@ -190,6 +241,7 @@ func _build_mission_systems() -> void:
 	alarm_system.alarm_triggered.connect(_on_alarm_triggered)
 	alarm_system.mode_changed.connect(_on_alarm_mode_changed)
 	alarm_system.alarm_disabled.connect(_on_alarm_disabled)
+	alarm_system.team_alert.connect(_on_team_alert)
 	add_child(alarm_system)
 	checkpoint_system = CheckpointSystemScript.new()
 	checkpoint_system.name = "CheckpointSystem"
@@ -223,6 +275,7 @@ func _spawn_enemy(enemy_type: String, spawn_position: Vector2, patrol_left: floa
 	enemy.noise_system = noise_system
 	enemy.stealth_system = stealth_system
 	enemy.player_spotted.connect(_on_player_spotted)
+	enemy.attack_resolved.connect(_on_enemy_attack_resolved.bind(enemy))
 	enemy.detection_changed.connect(_on_enemy_detection_changed)
 	enemy.ai_state_changed.connect(_on_enemy_state_changed)
 	enemy.died.connect(_on_enemy_died)
@@ -241,6 +294,11 @@ func _build_player() -> void:
 	player.guard_changed.connect(_on_guard_changed)
 	player.guard_broken.connect(_on_guard_broken)
 	player.parry_succeeded.connect(_on_parry_succeeded)
+	player.attack_started.connect(_on_player_attack_started)
+	player.attack_hit.connect(_on_player_attack_hit)
+	player.damage_received.connect(_on_player_damage_received)
+	player.grapple_used.connect(_on_player_grapple_used)
+	player.distraction_used.connect(_on_player_distraction_used)
 	add_child(player)
 
 func _build_camera() -> void:
@@ -388,11 +446,13 @@ func _build_touch_controls() -> void:
 	# tracked by its own index, so holding the stick never blocks jump/attack/dash/block/grapple.
 	var layer = TouchControlsScript.new()
 	layer.name = "TouchControls"
-	layer.debug_overlay = OS.is_debug_build()
+	# Diagnostics stay out of the regular HUD, including editor/debug play sessions.
+	layer.debug_overlay = false
 	layer.set_enabled(false)  # enabled when the mission actually starts
 	layer.connect("pause_pressed", _toggle_pause)
 	touch_controls = layer
 	hud.add_child(layer)
+	_load_touch_control_preferences()
 
 func _build_interaction_system() -> void:
 	interaction_system = InteractionSystemScript.new()
@@ -411,33 +471,126 @@ func _get_screen_size() -> Vector2:
 	return get_viewport_rect().size
 
 func _build_pause_panel() -> void:
-	var screen_size := _get_screen_size()
 	pause_panel = PanelContainer.new()
-	pause_panel.position = Vector2((screen_size.x - 340.0) * 0.5, (screen_size.y - 300.0) * 0.5)
-	pause_panel.size = Vector2(340, 300)
+	pause_panel.name = "PauseAndControlsPanel"
+	pause_panel.custom_minimum_size = Vector2(380.0, 430.0)
+	pause_panel.size = Vector2(380.0, 430.0)
 	pause_panel.visible = false
 	hud.add_child(pause_panel)
+	_layout_pause_panel()
 
 	var box := VBoxContainer.new()
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_theme_constant_override("separation", 14)
+	box.add_theme_constant_override("separation", 9)
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pause_panel.add_child(box)
 
 	var title := Label.new()
 	title.text = "ПАУЗА"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 30)
+	title.add_theme_font_size_override("font_size", 28)
 	box.add_child(title)
+
+	var size_label := Label.new()
+	size_label.text = "РАЗМЕР УПРАВЛЕНИЯ"
+	size_label.add_theme_font_size_override("font_size", 14)
+	box.add_child(size_label)
+	var size_slider := HSlider.new()
+	size_slider.name = "ControlSizeSlider"
+	size_slider.min_value = 0.78
+	size_slider.max_value = 1.12
+	size_slider.step = 0.02
+	size_slider.value = touch_controls.button_scale if is_instance_valid(touch_controls) else 0.92
+	size_slider.custom_minimum_size = Vector2(330.0, 28.0)
+	size_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	size_slider.value_changed.connect(_on_touch_size_changed)
+	box.add_child(size_slider)
+
+	var opacity_label := Label.new()
+	opacity_label.text = "ПРОЗРАЧНОСТЬ КНОПОК"
+	opacity_label.add_theme_font_size_override("font_size", 14)
+	box.add_child(opacity_label)
+	var opacity_slider := HSlider.new()
+	opacity_slider.name = "ControlOpacitySlider"
+	opacity_slider.min_value = 0.42
+	opacity_slider.max_value = 0.92
+	opacity_slider.step = 0.02
+	opacity_slider.value = touch_controls.button_opacity if is_instance_valid(touch_controls) else 0.78
+	opacity_slider.custom_minimum_size = Vector2(330.0, 28.0)
+	opacity_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	opacity_slider.value_changed.connect(_on_touch_opacity_changed)
+	box.add_child(opacity_slider)
+
+	var reset_controls := Button.new()
+	reset_controls.text = "СБРОСИТЬ УПРАВЛЕНИЕ"
+	reset_controls.custom_minimum_size = Vector2(330.0, 36.0)
+	reset_controls.pressed.connect(_reset_touch_control_preferences)
+	box.add_child(reset_controls)
 
 	var resume := Button.new()
 	resume.text = "Продолжить"
+	resume.custom_minimum_size = Vector2(330.0, 36.0)
 	resume.pressed.connect(_toggle_pause)
 	box.add_child(resume)
 
 	var restart := Button.new()
-	restart.text = "Перезапустить"
+	restart.text = "Перезапустить миссию"
+	restart.custom_minimum_size = Vector2(330.0, 36.0)
 	restart.pressed.connect(_restart_level)
 	box.add_child(restart)
+
+func _layout_pause_panel() -> void:
+	if not is_instance_valid(pause_panel):
+		return
+	var screen_size := _get_screen_size()
+	pause_panel.position = (screen_size - pause_panel.size) * 0.5
+
+func _on_viewport_size_changed() -> void:
+	_layout_pause_panel()
+
+func _load_touch_control_preferences() -> void:
+	if not is_instance_valid(touch_controls):
+		return
+	var settings := ConfigFile.new()
+	if settings.load(TOUCH_SETTINGS_PATH) != OK:
+		return
+	touch_controls.button_scale = clampf(float(settings.get_value("controls", "size", 0.92)), 0.78, 1.12)
+	touch_controls.button_opacity = clampf(float(settings.get_value("controls", "opacity", 0.78)), 0.42, 0.92)
+
+func _save_touch_control_preferences() -> void:
+	if not is_instance_valid(touch_controls):
+		return
+	var settings := ConfigFile.new()
+	settings.set_value("controls", "size", touch_controls.button_scale)
+	settings.set_value("controls", "opacity", touch_controls.button_opacity)
+	var save_error := settings.save(TOUCH_SETTINGS_PATH)
+	if save_error != OK:
+		push_warning("Could not save touch control preferences: %s" % error_string(save_error))
+
+func _on_touch_size_changed(value: float) -> void:
+	if is_instance_valid(touch_controls):
+		touch_controls.button_scale = clampf(value, 0.78, 1.12)
+		_save_touch_control_preferences()
+
+func _on_touch_opacity_changed(value: float) -> void:
+	if is_instance_valid(touch_controls):
+		touch_controls.button_opacity = clampf(value, 0.42, 0.92)
+		_save_touch_control_preferences()
+
+func _reset_touch_control_preferences() -> void:
+	if not is_instance_valid(touch_controls):
+		return
+	touch_controls.button_scale = 0.92
+	touch_controls.button_opacity = 0.78
+	_save_touch_control_preferences()
+	for child in pause_panel.get_children():
+		if child is VBoxContainer:
+			for control in child.get_children():
+				if control is HSlider:
+					if control.name == "ControlSizeSlider":
+						control.value = touch_controls.button_scale
+					elif control.name == "ControlOpacitySlider":
+						control.value = touch_controls.button_opacity
 
 func _show_title() -> void:
 	var screen_size := _get_screen_size()
@@ -674,9 +827,57 @@ func _on_guard_broken() -> void:
 	fill.bg_color = Color("d7475c")
 	guard_bar.add_theme_stylebox_override("fill", fill)
 
+func _on_player_attack_started(_attack_index: int) -> void:
+	mission_manager.record_event("attacks")
+
+func _on_player_attack_hit(target_instance_id: int, _damage: float) -> void:
+	mission_manager.record_event("hits_landed")
+	var target := instance_from_id(target_instance_id) as Node2D
+	var effect_position := target.global_position if is_instance_valid(target) else player.global_position + Vector2(42.0 * player.facing, -36.0)
+	var heavy := player.current_attack_index == 2
+	_spawn_combat_effect(effect_position, "HEAVY" if heavy else "LIGHT", player.facing)
+	_play_combat_sound(KatanaHeavySound if heavy else KatanaLightSound)
+	_request_camera_feedback(2.0 if heavy else 0.7, 0.08 if heavy else 0.045)
+
+func _on_player_damage_received(amount: float) -> void:
+	mission_manager.record_event("damage_taken", amount)
+	mission_manager.record_event("hits_taken")
+	_spawn_combat_effect(player.global_position + Vector2(0.0, -34.0), "HIT", -player.facing)
+	_request_camera_feedback(1.25, 0.075)
+
+func _on_enemy_attack_resolved(result: String, enemy: SilentBladeEnemy) -> void:
+	if not is_instance_valid(player) or not is_instance_valid(enemy):
+		return
+	match result:
+		"BLOCKED":
+			_spawn_combat_effect(player.global_position + Vector2(-12.0 * player.facing, -35.0), "GUARD", -player.facing)
+			status_label.text = "УДАР ЗАБЛОКИРОВАН"
+			status_label.add_theme_color_override("font_color", Color("8bbcff"))
+			_request_camera_feedback(0.55, 0.045)
+		"GUARD_BROKEN":
+			_spawn_combat_effect(player.global_position + Vector2(0.0, -34.0), "HIT", -player.facing)
+			status_label.text = "СТОЙКА ПРОБИТА"
+			status_label.add_theme_color_override("font_color", Color("ff6575"))
+			_request_camera_feedback(1.8, 0.11)
+
+func _on_player_grapple_used() -> void:
+	mission_manager.record_event("grapple_uses")
+
+func _on_player_distraction_used() -> void:
+	mission_manager.record_event("distractions_used")
+
+func _on_team_alert(source_position: Vector2, radius: float, mode_name: String) -> void:
+	for enemy in enemies:
+		if is_instance_valid(enemy) and not enemy.is_dead:
+			enemy.receive_team_alert(source_position, radius, mode_name)
+
 func _on_parry_succeeded() -> void:
+	mission_manager.record_event("parries")
 	status_label.text = "ПАРИРОВАНИЕ  •  КОНТРАТАКУЙ"
 	status_label.add_theme_color_override("font_color", Color("ffd36a"))
+	_spawn_combat_effect(player.global_position + Vector2(28.0 * player.facing, -38.0), "PARRY", player.facing)
+	_play_combat_sound(ParryClangSound)
+	_request_camera_feedback(1.45, 0.09)
 
 func _on_player_noise(world_position: Vector2, radius: float, intensity: float, event_type: String, source_id: int) -> void:
 	if is_instance_valid(noise_system):
@@ -734,7 +935,6 @@ func _enemy_state_text(state_name: String) -> String:
 		_: return ""
 
 func _on_player_spotted() -> void:
-	detections += 1
 	mission_manager.record_detection()
 	alarm_system.raise_local_alert(player.global_position)
 	alert_label.text = "ОБНАРУЖЕН"
@@ -742,7 +942,6 @@ func _on_player_spotted() -> void:
 		alarm_system.raise_global_alarm(player.global_position)
 
 func _on_enemy_died(enemy_type: String) -> void:
-	defeated_enemies += 1
 	mission_manager.record_neutralization()
 	status_label.text = "%s НЕЙТРАЛИЗОВАН" % enemy_type.to_upper()
 	status_label.add_theme_color_override("font_color", Color("ffd36a"))
@@ -762,6 +961,7 @@ func _on_player_died() -> void:
 	status_label.add_theme_color_override("font_color", Color("ff6575"))
 
 func _process(delta: float) -> void:
+	_update_camera_feedback(delta)
 	if respawning:
 		respawn_timer = maxf(0.0, respawn_timer - delta)
 		if respawn_timer <= 0.0:
@@ -856,8 +1056,10 @@ func _complete_mission() -> void:
 func _respawn_at_checkpoint() -> void:
 	respawning = false
 	var snapshot := checkpoint_system.get_snapshot()
-	# MissionManager keeps all collected IDs and run statistics across death.
-	# The checkpoint supplies the respawn position and alarm-device state only.
+	var mission_snapshot: Dictionary = snapshot.get("mission_state", {})
+	if not mission_snapshot.is_empty():
+		mission_manager.restore_progress_state(mission_snapshot)
+	# The checkpoint merges persistent progress and monotonic run stats; it never rewinds time or penalties.
 	var restore_alarm := bool(snapshot.get("alarm_enabled", true)) and not mission_manager.has_world_flag("signal_disabled")
 	alarm_system.restore_enabled(restore_alarm)
 	player.global_position = snapshot.get("respawn_position", Vector2(150, 580))
@@ -920,8 +1122,8 @@ func _show_results(success: bool) -> void:
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	results_layer.add_child(shade)
 	var panel := PanelContainer.new()
-	panel.position = Vector2((screen_size.x - 620.0) * 0.5, maxf(12.0, (screen_size.y - 624.0) * 0.5))
-	panel.size = Vector2(620, 624)
+	panel.position = Vector2((screen_size.x - 650.0) * 0.5, maxf(8.0, (screen_size.y - 690.0) * 0.5))
+	panel.size = Vector2(650, 690)
 	shade.add_child(panel)
 	var column := VBoxContainer.new()
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -941,17 +1143,36 @@ func _show_results(success: bool) -> void:
 	rank.add_theme_font_size_override("font_size", 64)
 	rank.add_theme_color_override("font_color", Color("ffd36a"))
 	column.add_child(rank)
-	var details := "Время: %s\nОбнаружения: %d    Тревоги: %d\nСекреты: %d/%d    Документы: %d\nНейтрализовано противников: %d" % [
+	var details := "ОЦЕНКА: %d / 1000\nВремя: %s    Обнаружения: %d    Тревоги: %d\nАтаки: %d    Попадания: %d    Парирования: %d\nПолучено попаданий: %d    Полученный урон: %.0f\nКрюк: %d    Отвлечения: %d\nСекреты: %d/%d    Документы: %d    Нейтрализации: %d" % [
+		int(results_data.get("score", 0)),
 		String(results_data.get("time_text", "00:00")),
 		int(results_data.get("detections", 0)), int(results_data.get("alarms", 0)),
+		int(results_data.get("attacks", 0)), int(results_data.get("hits_landed", 0)), int(results_data.get("parries", 0)),
+		int(results_data.get("hits_taken", 0)), float(results_data.get("damage_taken", 0.0)),
+		int(results_data.get("grapple_uses", 0)), int(results_data.get("distractions_used", 0)),
 		int(results_data.get("secrets_found", 0)), int(results_data.get("secrets_total", 0)),
 		int(results_data.get("documents_collected", 0)), int(results_data.get("neutralized", 0))
 	]
 	var stats := Label.new()
 	stats.text = details
 	stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	stats.add_theme_font_size_override("font_size", 17)
+	stats.add_theme_font_size_override("font_size", 14)
 	column.add_child(stats)
+	var previous_best: Dictionary = results_data.get("previous_best", {})
+	var best_label := Label.new()
+	if previous_best.is_empty():
+		best_label.text = "ЛУЧШИЙ РЕЗУЛЬТАТ: пока не сохранён"
+	else:
+		best_label.text = "ЛУЧШИЙ ПРЕДЫДУЩИЙ: %s • %d очков • %s" % [String(previous_best.get("rank", "—")), int(previous_best.get("score", 0)), _format_time(float(previous_best.get("elapsed_time", 0.0)))]
+	best_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	best_label.add_theme_font_size_override("font_size", 12)
+	column.add_child(best_label)
+	var reasons := Label.new()
+	reasons.text = "РАСЧЁТ ОЦЕНКИ\n" + "\n".join(results_data.get("score_reasons", []))
+	reasons.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	reasons.add_theme_font_size_override("font_size", 10)
+	reasons.add_theme_color_override("font_color", Color("b8bac8"))
+	column.add_child(reasons)
 	var optional := Label.new()
 	var lines := PackedStringArray(["ДОПОЛНИТЕЛЬНЫЕ ЗАДАНИЯ"])
 	for task in results_data.get("optional_completed", []):
@@ -962,7 +1183,7 @@ func _show_results(success: bool) -> void:
 	optional.add_theme_font_size_override("font_size", 14)
 	column.add_child(optional)
 	var rubric := Label.new()
-	rubric.text = "РАНГИ: S ≤ 07:00 • без обнаружений/тревог, все секреты, без нейтрализаций\nA ≤ 11:00 • без обнаружений, до 1 тревоги, ≥1 секрет\nB ≤ 16:00 • до 2 обнаружений и 2 тревог • C — прочее успешное прохождение • D — провал"
+	rubric.text = "РАНГИ ПО ОЧКАМ: S ≥ 920 • A ≥ 820 • B ≥ 680 • C — успешное завершение ниже 680 • D — провал.\nБаллы учитывают время, обнаружения, тревоги, урон, нейтрализации, секреты, документы и доп. задания."
 	rubric.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	rubric.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	rubric.add_theme_font_size_override("font_size", 11)
