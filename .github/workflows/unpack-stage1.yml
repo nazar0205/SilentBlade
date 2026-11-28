@@ -1,4 +1,3 @@
-
 name: Unpack SilentBlade Stage 1
 
 on:
@@ -14,6 +13,8 @@ jobs:
     steps:
       - name: Checkout main
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Check archive
         run: |
@@ -24,23 +25,29 @@ jobs:
         run: |
           mkdir -p /tmp/stage1
           unzip -q SilentBlade_v0.10.0_stage1_source.zip -d /tmp/stage1
+
           test -f /tmp/stage1/project.godot
+
           rsync -a \
-            --exclude='.git' \
-            --exclude='.godot' \
+            --exclude='.git/' \
+            --exclude='.godot/' \
             --exclude='build/' \
-            --exclude='.github/workflows/unpack-stage1.yml' \
+            --exclude='.github/' \
             /tmp/stage1/ ./
 
       - name: Commit to main
         run: |
           rm SilentBlade_v0.10.0_stage1_source.zip
+
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
           git add -A
+
           if git diff --cached --quiet; then
             echo "No changes to commit"
             exit 0
           fi
+
           git commit -m "Import SilentBlade v0.10.0 Stage 1"
           git push origin HEAD:main
