@@ -167,11 +167,10 @@ func _run() -> void:
 	_touch_event(10, interact_pos, true)
 	await _wait(0.05)
 	_check(Input.is_action_pressed("interact"), "interaction button produces the interact action")
-		_touch_event(10, interact_pos, false)
+	_touch_event(10, interact_pos, false)
 	await _wait(0.05)
 	_check(not Input.is_action_pressed("interact"), "interaction action releases with its finger")
 	_touch.call("set_interaction_prompt", "")
-
 	# --- lifting the stick finger releases movement only --------------------------------
 	_touch_event(0, stick_start, false)
 	await _wait(0.1)
