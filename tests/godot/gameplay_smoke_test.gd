@@ -40,8 +40,8 @@ func _touch_event(index: int, pos: Vector2, pressed: bool, canceled: bool = fals
 func _drag_event(index: int, pos: Vector2, relative: Vector2) -> void:
 	var event := InputEventScreenDrag.new()
 	event.index = index
-	event.position = pos
-	event.relative = relative
+	event.position = _touch.get_global_transform_with_canvas() * pos
+	event.relative = _touch.get_global_transform_with_canvas().basis_xform(relative)
 	Input.parse_input_event(event)
 
 func _find_button(node: Node, text: String) -> Button:
