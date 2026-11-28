@@ -37,7 +37,7 @@ func _drag_event(index: int, pos: Vector2, relative: Vector2) -> void:
 	var event := InputEventScreenDrag.new()
 	event.index = index
 	event.position = _to_screen(pos)
-    event.relative = _to_screen(relative)
+	event.relative = _to_screen(relative)
 	Input.parse_input_event(event)
 
 func _find_button(node: Node, text: String) -> Button:
