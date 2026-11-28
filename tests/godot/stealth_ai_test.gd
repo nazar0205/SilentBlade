@@ -148,6 +148,7 @@ func _run() -> void:
 	listener._set_ai_state("CHASE")
 	listener._begin_search(Vector2(130.0, 0.0))
 	_check(listener.state == "SEARCH", "lost visual pursuit transitions from CHASE to SEARCH")
+	target.position = Vector2(2000.0, 0.0)
 	listener.state = "CHASE"
 	listener.is_player_visible = false
 	listener.lost_sight_timer = 0.0
