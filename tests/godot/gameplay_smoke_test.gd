@@ -26,7 +26,7 @@ func _wait(seconds: float) -> void:
 func _touch_event(index: int, pos: Vector2, pressed: bool, canceled: bool = false) -> void:
 	var event := InputEventScreenTouch.new()
 	event.index = index
-	event.position = _touch.get_global_transform_with_canvas() * pos
+	event.position = pos
 	event.pressed = pressed
 	event.canceled = canceled
 	Input.parse_input_event(event)
@@ -34,8 +34,8 @@ func _touch_event(index: int, pos: Vector2, pressed: bool, canceled: bool = fals
 func _drag_event(index: int, pos: Vector2, relative: Vector2) -> void:
 	var event := InputEventScreenDrag.new()
 	event.index = index
-	event.position = _touch.get_global_transform_with_canvas() * pos
-	event.relative = _touch.get_global_transform_with_canvas().basis_xform(relative)
+	event.position = pos
+	event.relative = relative
 	Input.parse_input_event(event)
 
 func _find_button(node: Node, text: String) -> Button:
