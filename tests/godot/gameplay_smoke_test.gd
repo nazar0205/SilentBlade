@@ -30,13 +30,7 @@ func _touch_event(index: int, pos: Vector2, pressed: bool, canceled: bool = fals
 	event.pressed = pressed
 	event.canceled = canceled
 	Input.parse_input_event(event)
-	var event := InputEventScreenTouch.new()
-	event.index = index
-	event.position = pos
-	event.pressed = pressed
-	event.canceled = canceled
-	Input.parse_input_event(event)
-
+	
 func _drag_event(index: int, pos: Vector2, relative: Vector2) -> void:
 	var event := InputEventScreenDrag.new()
 	event.index = index
