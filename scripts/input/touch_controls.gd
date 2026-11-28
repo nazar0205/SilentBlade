@@ -212,6 +212,21 @@ func _relayout() -> void:
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
+		var touch_debug: InputEventScreenTouch = event
+		print("TOUCH DEBUG | index=", touch_debug.index,
+			" pressed=", touch_debug.pressed,
+			" position=", touch_debug.position,
+			" local=", _to_local(touch_debug.position),
+			" active=", _is_active(),
+			" size=", size)
+	elif event is InputEventScreenDrag:
+		var drag_debug: InputEventScreenDrag = event
+		print("DRAG DEBUG | index=", drag_debug.index,
+			" position=", drag_debug.position,
+			" local=", _to_local(drag_debug.position),
+			" stick=", _stick_finger,
+			" axis=", stick_axis)
+	if event is InputEventScreenTouch:
 		var touch: InputEventScreenTouch = event
 		if touch.pressed and not touch.canceled:
 			_all_touches[touch.index] = true
