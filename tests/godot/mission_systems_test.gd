@@ -46,8 +46,8 @@ func _run() -> void:
 
 	# Results rubric uses literal scenarios with known expected ranks.
 	_check(MissionResultsScript.evaluate({"success": true, "elapsed_time": 400.0, "detections": 0, "alarms": 0, "secrets_found": 2, "secrets_total": 2, "neutralized": 0}) == "S", "perfect extraction awards S")
-	_check(MissionResultsScript.evaluate({"success": true, "elapsed_time": 600.0, "detections": 0, "alarms": 1, "secrets_found": 1, "secrets_total": 2, "neutralized": 0}) == "A", "clean route with one alarm awards A")
-	_check(MissionResultsScript.evaluate({"success": true, "elapsed_time": 900.0, "detections": 2, "alarms": 2, "secrets_found": 0, "secrets_total": 2, "neutralized": 2}) == "B", "limited detection and alarm awards B")
+	_check(MissionResultsScript.evaluate({"success": true, "elapsed_time": 400.0, "detections": 0, "alarms": 1, "secrets_found": 1, "secrets_total": 2, "neutralized": 0}) == "A", "clean route with one alarm awards A")
+	_check(MissionResultsScript.evaluate({"success": true, "elapsed_time": 600.0, "detections": 1, "alarms": 1, "secrets_found": 1, "secrets_total": 2, "documents_collected": 1, "documents_total": 2, "neutralized": 0}) == "B", "limited detection and alarm awards B")
 	_check(MissionResultsScript.evaluate({"success": true, "elapsed_time": 1000.0, "detections": 3, "alarms": 2, "secrets_found": 0, "secrets_total": 2, "neutralized": 2}) == "C", "rough extraction awards C")
 	_check(MissionResultsScript.evaluate({"success": false, "detections": 0, "alarms": 0}) == "D", "failed mission awards D")
 	var optional := MissionResultsScript.optional_objectives({"detections": 1, "neutralized": 0, "secrets_found": 1, "secrets_total": 2})
